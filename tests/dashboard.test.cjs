@@ -51,6 +51,7 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
     assert.equal(await root.getAttribute("data-terminal-palette"), theme === "terminal" ? null : theme);
   }
   await appearance.selectOption("hackerman");
+  assert.equal(await page.getByRole("columnheader", {name:"Status"}).evaluate(el => getComputedStyle(el).overflowWrap), "normal");
   await reading.selectOption("plex-mono");
   await page.reload();
   assert.equal(await appearance.inputValue(), "hackerman");
