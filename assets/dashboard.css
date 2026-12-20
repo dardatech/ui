@@ -398,7 +398,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow-y:auto
 .queue-search{align-items:end;flex-wrap:nowrap}
 .queue-search>label{flex:1 1 130px;display:flex;flex-direction:column;align-items:stretch;max-width:520px}
 .queue-search>button{flex:none}
-.queue-filter-toggle{border:1px solid var(--border-strong);font-size:13px}
+.queue-search>.queue-filter-toggle{width:max-content;border:1px solid var(--border-strong);font-size:13px}
 .queue-search>label input,.queue-search>button{min-block-size:2.875rem}
 .queue-filter-options.filter-form{gap:8px;margin:0}
 .queue-summary .search-result-count{align-self:center;margin-right:auto;padding:0}
