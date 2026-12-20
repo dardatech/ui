@@ -115,6 +115,26 @@ test("the queue filter trigger stays in the search row when expanded", async t =
   }
 });
 
+test("search suggestions support typing, keyboard navigation and pointer selection", async t => {
+  const page = await demo(t);
+  const input = page.getByRole("combobox", {name:"Keyword", exact:true});
+  const options = page.getByRole("listbox", {name:"Search suggestions"});
+  await input.fill("i");
+  await input.press("ArrowDown");
+  const first = options.getByRole("option").first();
+  assert.equal(await input.getAttribute("aria-activedescendant"), await first.getAttribute("id"));
+  await input.press("Enter");
+  assert.equal(await input.inputValue(), "Daily export");
+  assert.equal(await options.isHidden(), true);
+  await input.fill("run");
+  await options.getByRole("option", {name:/Running/}).click();
+  assert.equal(await input.inputValue(), "Running");
+  await input.fill("index");
+  await input.press("Escape");
+  assert.equal(await options.isHidden(), true);
+  assert.equal(await input.inputValue(), "index");
+});
+
 test("table icon buttons stay square and centered with accessible names on mobile", async t => {
   const page = await demo(t);
   const button = page.getByRole("button", {name:"Index refresh", exact:true});

@@ -42,7 +42,11 @@
           <div class="panel-heading"><div class="status-title"><h3 id="recent-jobs-title">Recent jobs</h3><span class="state-pill" data-tone="good">Running</span></div></div>
           <form class="queue-toolbar">
             <div class="queue-search">
-              <label>Keyword <input type="search" name="keyword"></label>
+              <div class="search-suggestions-field">
+                <label for="job-keyword">Keyword</label>
+                <input type="search" name="keyword" id="job-keyword" autocomplete="off">
+                <ul class="search-suggestions" id="job-suggestions" aria-label="Search suggestions" hidden></ul>
+              </div>
               <button class="primary" type="submit">Search</button>
               <button class="disclosure-trigger queue-filter-toggle" id="job-filter-toggle" type="button" aria-expanded="false" aria-controls="job-filters">Filters</button>
             </div>
