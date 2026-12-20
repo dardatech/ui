@@ -1,0 +1,13 @@
+{
+  "name": "@dardatech/ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared, self-hosted dashboard assets for DardaTech services",
+  "files": ["assets"],
+  "scripts": {
+    "test": "node --test tests/dashboard.test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

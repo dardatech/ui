@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Service console</title>
+  <link rel="stylesheet" href="../assets/ui.css">
+  <link rel="stylesheet" href="../assets/dashboard.css">
+  <script src="../assets/dashboard.js" defer></script>
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <div class="dashboard-shell">
+    <a class="skip-dashboard" href="#workspace">Skip to content</a>
+    <aside class="sidebar">
+      <div class="brand">
+        <a href="dashboard.html"><span class="brand-icon" aria-hidden="true">›_</span><span class="brand-name"><strong>Service console</strong><span>Local workspace</span></span></a>
+        <button class="section-picker quiet" type="button" aria-expanded="false" aria-controls="sections">All sections</button>
+      </div>
+      <nav class="dashboard-nav" id="sections" aria-label="Sections">
+        <span class="nav-group">Workspace</span>
+        <a href="#workspace" aria-current="page">Overview</a>
+        <a href="#recent">Recent jobs</a>
+        <span class="nav-group">Preferences</span>
+        <a href="#appearance-options">Appearance</a>
+      </nav>
+      <div class="sidebar-footer"><span class="connection-dot" aria-hidden="true"></span> Local service</div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><span>/</span><strong>Overview</strong></div>
+        <div class="workspace-controls"><label class="theme-label">Appearance <select id="appearance" aria-label="Appearance"></select></label></div>
+      </header>
+      <main class="workspace-content dashboard-page" id="workspace" tabindex="-1">
+        <div class="page-heading"><div><h2>Overview</h2><p class="muted">Job activity for the local worker</p></div><button type="button" class="primary" id="inspect">Inspect worker</button></div>
+        <div class="metric-grid">
+          <section class="metric-card" data-tone="good"><p class="metric-label">Completed</p><strong class="metric-value">42</strong><p class="muted">Today</p></section>
+          <section class="metric-card" data-tone="warn"><p class="metric-label">Queued</p><strong class="metric-value">8</strong><p class="muted">Awaiting capacity</p></section>
+        </div>
+        <section class="card" id="recent">
+          <div class="panel-heading"><div class="status-title"><h3>Recent jobs</h3><span class="state-pill" data-tone="good">Running</span></div></div>
+          <div id="worker-progress"></div>
+          <div class="table-scroll"><table><thead><tr><th>Job</th><th>Status</th></tr></thead><tbody><tr><td>Daily export</td><td>Completed</td></tr><tr><td>Index refresh</td><td>Running</td></tr></tbody></table></div>
+          <details class="disclosure"><summary>Worker notes</summary><div class="rendered-markdown" id="example-prose"><p>The worker refreshes the index in batches of eight. Jobs already queued can continue during an export.</p></div></details>
+        </section>
+        <section class="card" id="appearance-options" hidden>
+          <h3>Terminal appearance</h3>
+          <label>Reading font <select id="reading-font" aria-label="Reading font" aria-describedby="reading-help"></select></label>
+          <p class="muted" id="reading-help">Applies to long text. <span data-bloomberg-font-help>Uses IBM Plex Sans if Bloomberg Prop Unicode N is unavailable on this device.</span></p>
+        </section>
+      </main>
+    </div>
+  </div>
+  <dialog id="worker-details" aria-labelledby="worker-heading">
+    <h3 id="worker-heading">Worker details</h3>
+    <dl class="detail-list"><dt>Worker</dt><dd>local-01</dd><dt>Batch size</dt><dd>8</dd></dl>
+  </dialog>
+</body>
+</html>

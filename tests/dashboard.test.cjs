@@ -1,0 +1,101 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const http = require("node:http");
+const path = require("node:path");
+const {test} = require("node:test");
+const {chromium} = require("playwright");
+
+const mime = {".css":"text/css", ".html":"text/html", ".js":"text/javascript", ".woff2":"font/woff2"};
+const root = path.join(__dirname, "..");
+
+async function demo(t) {
+  const server = http.createServer(async (req, res) => {
+    const match = /^\/(assets|examples)\/([a-z0-9.-]+)$/.exec(req.url);
+    if (!match || !mime[path.extname(match[2])]) {
+      res.writeHead(404).end();
+      return;
+    }
+    try {
+      const data = await fs.readFile(path.join(root, match[1], match[2]));
+      res.writeHead(200, {
+        "Content-Type":mime[path.extname(match[2])],
+        "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'",
+      }).end(data);
+    } catch (error) {
+      res.writeHead(error.code === "ENOENT" ? 404 : 500).end();
+    }
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  t.after(() => server.close());
+  const browser = await chromium.launch({executablePath: process.env.UI_TEST_CHROMIUM});
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport:{width:1120,height:860}});
+  await page.goto(`http://127.0.0.1:${server.address().port}/examples/dashboard.html`);
+  return page;
+}
+
+test("shared theme choices, fonts, persistence, and mobile shell", async t => {
+  const page = await demo(t);
+  const appearance = page.getByRole("combobox", {name:"Appearance",exact:true});
+  const reading = page.getByRole("combobox", {name:"Reading font",exact:true});
+  const root = page.locator("html");
+  await appearance.waitFor();
+  assert.equal(await appearance.locator("option").count(), 11);
+  for (const theme of ["terminal","tokyo-night","everforest","rose-pine-moon","solitude","hackerman","ethereal","bloomberg"]) {
+    await appearance.selectOption(theme);
+    assert.equal(await root.getAttribute("data-theme"), "terminal");
+    assert.equal(await root.getAttribute("data-terminal-palette"), theme === "terminal" ? null : theme);
+  }
+  await appearance.selectOption("hackerman");
+  await reading.selectOption("plex-mono");
+  await page.reload();
+  assert.equal(await appearance.inputValue(), "hackerman");
+  assert.equal(await reading.inputValue(), "plex-mono");
+  await page.getByText("Worker notes").click();
+  const prose = page.locator("#example-prose");
+  assert.match(await prose.evaluate(node => getComputedStyle(node).fontFamily), /^"IBM Plex Mono"/);
+  assert.equal(await prose.evaluate(node => getComputedStyle(node).fontSize), "14px");
+  assert.ok(await page.evaluate(async () => {
+    const faces = await document.fonts.load('italic 700 14px "IBM Plex Mono"');
+    return faces.some(face => face.status === "loaded");
+  }));
+  await reading.selectOption("bloomberg");
+  assert.equal(await page.locator("[data-bloomberg-font-help]").isVisible(), true);
+  assert.match(await prose.evaluate(node => getComputedStyle(node).fontFamily), /^"Bloomberg Prop Unicode N", "IBM Plex Sans"/);
+  await page.setViewportSize({width:320,height:680});
+  const picker = page.getByRole("button", {name:"All sections"});
+  const nav = page.getByRole("navigation", {name:"Sections"});
+  assert.equal(await nav.isVisible(), false);
+  await picker.click();
+  assert.equal(await nav.isVisible(), true);
+  await nav.getByText("Recent jobs").focus();
+  await page.keyboard.press("Escape");
+  assert.equal(await nav.isVisible(), false);
+  assert.equal(await picker.evaluate(node => node === document.activeElement), true);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await appearance.selectOption("light");
+  assert.equal(await reading.isVisible(), false);
+  assert.equal(await root.getAttribute("data-terminal-palette"), null);
+});
+
+test("native dialog cancellation and progress semantics", async t => {
+  const page = await demo(t);
+  const open = page.getByRole("button", {name:"Inspect worker"});
+  const dialog = page.getByRole("dialog");
+  await open.click();
+  await dialog.evaluate(node => node.addEventListener("cancel", event => event.preventDefault(), {once:true}));
+  const close = dialog.getByRole("button", {name:"Close"});
+  await close.click();
+  assert.equal(await dialog.isVisible(), true);
+  await close.click();
+  assert.equal(await dialog.isVisible(), false);
+  assert.equal(await open.evaluate(node => node === document.activeElement), true);
+  const bar = page.getByRole("progressbar", {name:"Index refresh"});
+  assert.equal(await bar.getAttribute("value"), "5");
+  await bar.evaluate(node => DardaUI.updateMeter(node.closest(".meter"), 0, null));
+  assert.equal(await bar.getAttribute("value"), null);
+  assert.equal(await bar.evaluate(node => node.position), -1);
+});

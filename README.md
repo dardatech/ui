@@ -1,1 +1,46 @@
-# ui
+# DardaTech UI
+
+Shared browser assets for service dashboards. The first consumer is Docsrc. Use native HTML with the styles and small browser controllers in `assets/` from any server stack. The production assets have no build step, remote fonts, CDN, or JavaScript dependencies.
+
+## Add it to a service
+
+1. Pin a reviewed commit from this repository. Copy the `assets/` directory from that commit into the service’s static distribution. Keep the files together because `dashboard.css` resolves its font files relative to itself. Run the same process in CI or commit the snapshot when your installer must work without access to this private repository.
+2. Serve the assets over the service’s own origin. Use `text/css` for CSS, `text/javascript` for JavaScript, and `font/woff2` for fonts. Load `ui.css` first, `dashboard.css` second, then the service stylesheet. Add `dashboard.js` before the service script when using the controllers. For a small surface such as a browser-extension popup, `ui.css` works on its own.
+3. Adapt [the standalone dashboard](examples/dashboard.html) and [its initialization script](examples/dashboard.js). Give every form control a label, maintain `aria-current` or `aria-pressed` in your router, and keep the skip link and focusable content target. The service owns its routes, data loading, and actions.
+
+```html
+<link rel="stylesheet" href="/assets/ui/ui.css">
+<link rel="stylesheet" href="/assets/ui/dashboard.css">
+<link rel="stylesheet" href="/assets/service.css">
+<script src="/assets/ui/dashboard.js" defer></script>
+<script src="/assets/service.js" defer></script>
+```
+
+For a versioned snapshot, one way to export the files is `git archive --format=tar <commit> assets` from this repository. Extract the archive under the consumer’s chosen static directory and record the full commit alongside it. In Docsrc, use its `tools/sync_dashboard_ui.py` to update the snapshot and `--check` to verify the installed bytes offline.
+
+## Shared markup
+
+| Use | Markup contract |
+| --- | --- |
+| Shell | `.dashboard-shell` contains `.sidebar` and `.workspace`. Use `.brand`, `.dashboard-nav`, `.nav-group` and `.sidebar-footer` on the left, and `.topbar`, `.breadcrumb`, `.workspace-controls`, `.workspace-content` and `.dashboard-page` for the workspace. Add an optional `.section-picker` button with `aria-expanded="false"` and `aria-controls` pointing to the navigation. `.dashboard-shortcuts` is an optional mobile navigation row. |
+| Actions and forms | Native buttons with `.primary`, `.quiet`, or `.danger`; labeled inputs; `.toolbar` for grouped actions and `.form-grid` for two-column forms. A `.disclosure` is a native `details` with a `summary` first child. |
+| Tabs and filters | `.dashboard-tabs` wraps native buttons. Use `aria-pressed` for view filters, or implement the tablist keyboard pattern and `aria-selected` for tabs. `.queue-toolbar` contains `.queue-search`, which aligns a labeled input, submit button, and optional `details.queue-filter-options > summary`. |
+| Cards and status | `.card`, `.rows`, `.page-heading`, `.panel-heading`, `.status-title`, `.state-pill`, and `.panel-actions`. A panel heading can opt out of Terminal uppercase with `data-heading-case="original"`. Use `data-tone="good"`, `"info"`, `"warn"`, `"danger"`, or `"accent"` on badges and pair color with a text label. |
+| Data and reading | `.metric-grid` with `.metric-card`, `.metric-label` and `.metric-value`, `.count-strip`, `.detail-list` on a `dl`, and `.table-scroll` around a native table. Use `.rendered-markdown` on sanitized document HTML and `.reading-text` on plain-text excerpts. The library styles Markdown output and does not parse it. |
+
+`ui.css` owns the base tokens, form controls and focus states. `dashboard.css` adds typography, palettes, and dashboard components. It applies dashboard typography to the document root, so load it on dashboard pages. Service-specific extensions should use their own classes and the shared properties such as `--surface`, `--text`, `--muted`, `--accent`, `--border`, `--radius`, and `--dashboard-meta-size`.
+
+## Browser API
+
+`dashboard.js` exports `window.DardaUI`. Call these from the service’s deferred script once the markup is present.
+
+- `mountAppearance({themeSelect, readingSelect?, readingPanel?, storagePrefix})` populates a native appearance select and an optional reading-font select. It writes `data-theme`, `data-terminal-palette`, and `data-terminal-reading-font` on the root. Choose a stable prefix per service. An existing service can preserve its preferences by retaining its prefix, as Docsrc does with `docsrc`. System, Light and Dark sit alongside the eight Terminal palettes. Mark any optional Bloomberg fallback help with `data-bloomberg-font-help`.
+- `bindSectionPicker(button)` toggles the sidebar disclosure and restores focus on Escape. A service handling in-page navigation can collapse it by setting `aria-expanded="false"` after navigation.
+- `openDialog(dialog)` opens a native modal with a close button and backdrop dismissal. Give the dialog an accessible title using `aria-labelledby` or `aria-label`. A `cancel` listener can prevent dismissal while a save is in flight. `closeDialogs(scope?)` closes open dialogs during teardown.
+- `createMeter(parent, label, value, max, display?)` returns a progress row. `updateMeter(row, value, max, display?)` updates it. Supply `null` when the total is unknown. The progress element carries the accessible name and value.
+
+## Development
+
+Run `python3 -m http.server 8000` from the repository root and open `/examples/dashboard.html` to inspect the example. For browser tests use `npm ci`, `npx playwright install chromium`, and `npm test`. You can set `UI_TEST_CHROMIUM` to use an existing Chromium executable. The tests cover appearance persistence, font loading, mobile navigation, dialog cancellation and progress semantics.
+
+Terminal palettes are adapted from the Docsrc dashboard. Palette references include [Tokyo Night](https://github.com/folke/tokyonight.nvim), [Everforest](https://github.com/sainnhe/everforest), [Rosé Pine](https://rosepinetheme.com/), Omarchy’s Solitude, Hackerman and Ethereal palettes, and [Berg](https://github.com/jx22/berg). The JetBrainsMono Nerd Font and IBM Plex builds are bundled with their license notices in `assets/`. Bloomberg Prop Unicode N is a local-only font preference with IBM Plex Sans as the fallback.
