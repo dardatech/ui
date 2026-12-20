@@ -129,7 +129,7 @@
         row.setAttribute("aria-selected", "false");
         append(row, "span", label);
         if (detail) append(row, "span", detail).className = "search-suggestion-detail";
-        row.addEventListener("pointerdown", event => event.preventDefault());
+        row.addEventListener("mousedown", event => event.preventDefault());
         row.addEventListener("click", () => select(index));
       });
       list.hidden = !matches.length;
