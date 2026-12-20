@@ -108,6 +108,9 @@ test("the queue filter trigger stays in the search row when expanded", async t =
     assert.equal(closed[0].y, closed[2].y);
     assert.equal(closed[0].height, closed[2].height);
     await trigger.click();
+    await trigger.press("Tab");
+    const jobs = page.getByRole("region", {name:"Recent jobs"});
+    assert.ok(await jobs.evaluate(node => node === document.activeElement && getComputedStyle(node).outlineStyle === "solid"));
   }
 });
 

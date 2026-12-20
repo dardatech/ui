@@ -39,7 +39,7 @@
           <section class="metric-card" data-tone="warn"><p class="metric-label">Queued</p><strong class="metric-value">8</strong><p class="muted">Awaiting capacity</p></section>
         </div>
         <section class="card" id="recent">
-          <div class="panel-heading"><div class="status-title"><h3>Recent jobs</h3><span class="state-pill" data-tone="good">Running</span></div></div>
+          <div class="panel-heading"><div class="status-title"><h3 id="recent-jobs-title">Recent jobs</h3><span class="state-pill" data-tone="good">Running</span></div></div>
           <form class="queue-toolbar">
             <div class="queue-search">
               <label>Keyword <input type="search" name="keyword"></label>
@@ -52,7 +52,7 @@
             </div>
           </form>
           <div id="worker-progress"></div>
-          <div class="table-scroll"><table><thead><tr><th>Job</th><th>Status</th></tr></thead><tbody><tr><td>Daily export</td><td>Completed</td></tr><tr><td>Index refresh</td><td>Running</td></tr></tbody></table></div>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="recent-jobs-title"><table><thead><tr><th>Job</th><th>Status</th></tr></thead><tbody><tr><td>Daily export</td><td>Completed</td></tr><tr><td>Index refresh</td><td>Running</td></tr></tbody></table></div>
           <details class="disclosure"><summary>Worker notes</summary><div class="rendered-markdown" id="example-prose"><p>The worker refreshes the index in batches of eight. Jobs already queued can continue during an export.</p></div></details>
         </section>
         <section class="card" id="appearance-options" hidden>
