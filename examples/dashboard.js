@@ -10,6 +10,6 @@ DardaUI.bindSectionPicker(document.querySelector(".section-picker"), {
 });
 DardaUI.bindDisclosure(document.querySelector("#job-filter-toggle"), document.querySelector("#job-filters"));
 DardaUI.createMeter(document.querySelector("#worker-progress"), "Index refresh", 5, 8);
-document.querySelector("#inspect").addEventListener("click", () => {
-  DardaUI.openDialog(document.querySelector("#worker-details"));
-});
+for (const button of document.querySelectorAll("#inspect, #inspect-index-job")) {
+  button.addEventListener("click", () => DardaUI.openDialog(document.querySelector("#worker-details")));
+}

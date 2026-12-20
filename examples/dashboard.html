@@ -52,7 +52,21 @@
             </div>
           </form>
           <div id="worker-progress"></div>
-          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="recent-jobs-title"><table><thead><tr><th>Job</th><th>Status</th></tr></thead><tbody><tr><td>Daily export</td><td>Completed</td></tr><tr><td>Index refresh</td><td>Running</td></tr></tbody></table></div>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="recent-jobs-title">
+            <table>
+              <thead><tr><th>Job</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Daily export</td><td>Completed</td></tr>
+                <tr>
+                  <td><button type="button" class="quiet icon-label-button" id="inspect-index-job" aria-label="Index refresh">
+                    <svg class="icon-label-button-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m14 14 6 6"/></svg>
+                    <span class="icon-label-button-label">Index refresh</span>
+                  </button></td>
+                  <td>Running</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <details class="disclosure"><summary>Worker notes</summary><div class="rendered-markdown" id="example-prose"><p>The worker refreshes the index in batches of eight. Jobs already queued can continue during an export.</p></div></details>
         </section>
         <section class="card" id="appearance-options" hidden>

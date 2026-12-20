@@ -115,6 +115,31 @@ test("the queue filter trigger stays in the search row when expanded", async t =
   }
 });
 
+test("table icon buttons stay square and centered with accessible names on mobile", async t => {
+  const page = await demo(t);
+  const button = page.getByRole("button", {name:"Index refresh", exact:true});
+  const label = button.getByText("Index refresh", {exact:true});
+  await page.setViewportSize({width:481,height:860});
+  assert.equal(await label.isVisible(), true);
+  await page.setViewportSize({width:480,height:860});
+  assert.equal(await label.isVisible(), false);
+  const {width, height, offsetX, offsetY} = await button.evaluate(node => {
+    const bounds = node.getBoundingClientRect();
+    const icon = node.querySelector("svg").getBoundingClientRect();
+    return {
+      width: bounds.width,
+      height: bounds.height,
+      offsetX: icon.x + icon.width / 2 - bounds.x - bounds.width / 2,
+      offsetY: icon.y + icon.height / 2 - bounds.y - bounds.height / 2,
+    };
+  });
+  assert.equal(width, 44);
+  assert.equal(height, 44);
+  assert.ok(Math.abs(offsetX) < 0.25 && Math.abs(offsetY) < 0.25);
+  await button.click();
+  assert.equal(await page.getByRole("dialog", {name:"Worker details"}).isVisible(), true);
+});
+
 test("native dialog cancellation and progress semantics", async t => {
   const page = await demo(t);
   const open = page.getByRole("button", {name:"Inspect worker"});
