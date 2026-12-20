@@ -69,16 +69,45 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   const picker = page.getByRole("button", {name:"All sections"});
   const nav = page.getByRole("navigation", {name:"Sections"});
   assert.equal(await nav.isVisible(), false);
+  assert.equal(await appearance.isVisible(), false);
+  assert.equal(await page.locator(".topbar").isVisible(), false);
   await picker.click();
+  await page.locator("#mobile-controls #appearance").waitFor();
   assert.equal(await nav.isVisible(), true);
   await nav.getByText("Recent jobs").focus();
   await page.keyboard.press("Escape");
   assert.equal(await nav.isVisible(), false);
+  assert.equal(await appearance.isVisible(), false);
   assert.equal(await picker.evaluate(node => node === document.activeElement), true);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await picker.click();
   await appearance.selectOption("light");
   assert.equal(await reading.isVisible(), false);
   assert.equal(await root.getAttribute("data-terminal-palette"), null);
+  await page.setViewportSize({width:1120,height:860});
+  await page.locator(".topbar #appearance").waitFor();
+});
+
+test("the queue filter trigger stays in the search row when expanded", async t => {
+  const page = await demo(t);
+  for (const width of [1120, 320]) {
+    await page.setViewportSize({width,height:890});
+    const row = page.locator(".queue-search");
+    const trigger = row.getByRole("button", {name:"Filters"});
+    const panel = page.locator("#job-filters");
+    const layout = () => row.evaluate(el => Array.from(el.querySelectorAll("input,button"), control => {
+      const {x, y, width, height} = control.getBoundingClientRect();
+      return {x, y, width, height};
+    }));
+    await trigger.scrollIntoViewIfNeeded();
+    const closed = await layout();
+    await trigger.click();
+    assert.equal(await panel.isVisible(), true);
+    assert.deepEqual(await layout(), closed);
+    assert.equal(closed[0].y, closed[2].y);
+    assert.equal(closed[0].height, closed[2].height);
+    await trigger.click();
+  }
 });
 
 test("native dialog cancellation and progress semantics", async t => {

@@ -4,7 +4,11 @@ DardaUI.mountAppearance({
   readingPanel: document.querySelector("#appearance-options"),
   storagePrefix: "service-console-demo",
 });
-DardaUI.bindSectionPicker(document.querySelector(".section-picker"));
+DardaUI.bindSectionPicker(document.querySelector(".section-picker"), {
+  controls: document.querySelector(".workspace-controls"),
+  mobileHost: document.querySelector("#mobile-controls"),
+});
+DardaUI.bindDisclosure(document.querySelector("#job-filter-toggle"), document.querySelector("#job-filters"));
 DardaUI.createMeter(document.querySelector("#worker-progress"), "Index refresh", 5, 8);
 document.querySelector("#inspect").addEventListener("click", () => {
   DardaUI.openDialog(document.querySelector("#worker-details"));

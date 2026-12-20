@@ -15,7 +15,7 @@
     <aside class="sidebar">
       <div class="brand">
         <a href="dashboard.html"><span class="brand-icon" aria-hidden="true">›_</span><span class="brand-name"><strong>Service console</strong><span>Local workspace</span></span></a>
-        <button class="section-picker quiet" type="button" aria-expanded="false" aria-controls="sections">All sections</button>
+        <button class="section-picker quiet" type="button" aria-expanded="false" aria-controls="sections mobile-controls">All sections</button>
       </div>
       <nav class="dashboard-nav" id="sections" aria-label="Sections">
         <span class="nav-group">Workspace</span>
@@ -24,10 +24,11 @@
         <span class="nav-group">Preferences</span>
         <a href="#appearance-options">Appearance</a>
       </nav>
+      <div class="mobile-workspace-controls" id="mobile-controls"></div>
       <div class="sidebar-footer"><span class="connection-dot" aria-hidden="true"></span> Local service</div>
     </aside>
     <div class="workspace">
-      <header class="topbar">
+      <header class="topbar compact-topbar">
         <div class="breadcrumb"><span>Workspace</span><span>/</span><strong>Overview</strong></div>
         <div class="workspace-controls"><label class="theme-label">Appearance <select id="appearance" aria-label="Appearance"></select></label></div>
       </header>
@@ -39,6 +40,17 @@
         </div>
         <section class="card" id="recent">
           <div class="panel-heading"><div class="status-title"><h3>Recent jobs</h3><span class="state-pill" data-tone="good">Running</span></div></div>
+          <form class="queue-toolbar">
+            <div class="queue-search">
+              <label>Keyword <input type="search" name="keyword"></label>
+              <button class="primary" type="submit">Search</button>
+              <button class="disclosure-trigger queue-filter-toggle" id="job-filter-toggle" type="button" aria-expanded="false" aria-controls="job-filters">Filters</button>
+            </div>
+            <div class="toolbar filter-form queue-filter-options" id="job-filters" hidden>
+              <label>Status <select name="status"><option value="">All statuses</option><option value="running">Running</option></select></label>
+              <button type="submit" class="quiet">Apply filters</button>
+            </div>
+          </form>
           <div id="worker-progress"></div>
           <div class="table-scroll"><table><thead><tr><th>Job</th><th>Status</th></tr></thead><tbody><tr><td>Daily export</td><td>Completed</td></tr><tr><td>Index refresh</td><td>Running</td></tr></tbody></table></div>
           <details class="disclosure"><summary>Worker notes</summary><div class="rendered-markdown" id="example-prose"><p>The worker refreshes the index in batches of eight. Jobs already queued can continue during an export.</p></div></details>
