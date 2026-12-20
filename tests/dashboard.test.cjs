@@ -44,6 +44,7 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   const root = page.locator("html");
   await appearance.waitFor();
   assert.equal(await appearance.locator("option").count(), 11);
+  assert.equal(await appearance.locator(":scope > option").count(), 11);
   for (const theme of ["terminal","tokyo-night","everforest","rose-pine-moon","solitude","hackerman","ethereal","bloomberg"]) {
     await appearance.selectOption(theme);
     assert.equal(await root.getAttribute("data-theme"), "terminal");
