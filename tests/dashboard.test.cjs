@@ -167,6 +167,13 @@ test("native dialog cancellation and progress semantics", async t => {
   await open.click();
   await dialog.evaluate(node => node.addEventListener("cancel", event => event.preventDefault(), {once:true}));
   const close = dialog.getByRole("button", {name:"Close"});
+  for (const width of [1120, 375]) {
+    await page.setViewportSize({width,height:860});
+    const [details, button] = await Promise.all([dialog.locator(".detail-list").boundingBox(), close.boundingBox()]);
+    assert.equal(details.x + details.width, button.x + button.width);
+    assert.ok(details.y >= button.y + button.height);
+  }
+  await page.setViewportSize({width:1120,height:860});
   await close.click();
   assert.equal(await dialog.isVisible(), true);
   await close.click();
