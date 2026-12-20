@@ -185,3 +185,31 @@ test("native dialog cancellation and progress semantics", async t => {
   assert.equal(await bar.getAttribute("value"), null);
   assert.equal(await bar.evaluate(node => node.position), -1);
 });
+
+test("a consumer-supplied dialog close button honors the cancel contract", async t => {
+  const page = await demo(t);
+  const dialog = page.getByRole("dialog", {name:"Worker details"});
+  await page.locator("#worker-details").evaluate(node => {
+    const close = node.ownerDocument.createElement("button");
+    close.type = "button";
+    close.className = "dialog-close";
+    close.setAttribute("aria-label", "Close review");
+    close.textContent = "×";
+    node.prepend(close);
+    node.addEventListener("cancel", event => event.preventDefault(), {once:true});
+  });
+  await page.getByRole("button", {name:"Inspect worker"}).click();
+  await dialog.getByRole("button", {name:"Close review"}).click();
+  assert.equal(await dialog.isVisible(), true);
+  await dialog.getByRole("button", {name:"Close review"}).click();
+  assert.equal(await dialog.isVisible(), false);
+});
+
+test("action links keep native keyboard navigation", async t => {
+  const page = await demo(t);
+  const link = page.getByRole("link", {name:"Appearance options"});
+  assert.ok(await link.evaluate(node => parseFloat(getComputedStyle(node).borderTopWidth) > 0));
+  await link.focus();
+  await page.keyboard.press("Enter");
+  assert.equal(new URL(page.url()).hash, "#appearance-options");
+});
