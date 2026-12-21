@@ -90,6 +90,36 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   await page.locator(".topbar #appearance").waitFor();
 });
 
+test("compact shell gives the workspace more room and keeps quiet navigation usable", async t => {
+  const page = await demo(t);
+  await page.setViewportSize({width:1104,height:860});
+  const sidebar = page.locator(".sidebar");
+  const heading = page.locator(".workspace-content .page-heading");
+  assert.ok(Math.abs((await sidebar.boundingBox()).width - 184) < 1);
+  const inset = (await heading.boundingBox()).x - (await sidebar.boundingBox()).width;
+  assert.ok(inset >= 18 && inset <= 19);
+  const nav = page.getByRole("navigation", {name:"Sections"});
+  const active = nav.getByRole("link", {name:"Overview"});
+  const idle = nav.getByRole("link", {name:"Recent jobs"});
+  for (const theme of ["light", "dark", "bloomberg"]) {
+    await page.getByRole("combobox", {name:"Appearance",exact:true}).selectOption(theme);
+    for (const link of [active, idle]) {
+      assert.equal(await link.evaluate(el => getComputedStyle(el).borderTopColor), "rgba(0, 0, 0, 0)");
+      assert.ok((await link.boundingBox()).height >= 40);
+    }
+    assert.notEqual(await active.evaluate(el => getComputedStyle(el).backgroundColor),
+                    await idle.evaluate(el => getComputedStyle(el).backgroundColor));
+  }
+  await page.keyboard.press("Tab");
+  await idle.focus();
+  assert.ok(await idle.evaluate(el => el.matches(":focus-visible") && getComputedStyle(el).outlineStyle === "solid"));
+  await page.setViewportSize({width:390,height:780});
+  assert.equal((await sidebar.boundingBox()).width, 390);
+  await page.getByRole("button", {name:"All sections"}).click();
+  await idle.waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
 test("the queue filter trigger stays in the search row when expanded", async t => {
   const page = await demo(t);
   for (const width of [1120, 320]) {
@@ -167,6 +197,13 @@ test("native dialog cancellation and progress semantics", async t => {
   await open.click();
   await dialog.evaluate(node => node.addEventListener("cancel", event => event.preventDefault(), {once:true}));
   const close = dialog.getByRole("button", {name:"Close"});
+  for (const width of [1120, 375]) {
+    await page.setViewportSize({width,height:860});
+    const [details, button] = await Promise.all([dialog.locator(".detail-list").boundingBox(), close.boundingBox()]);
+    assert.equal(details.x + details.width, button.x + button.width);
+    assert.ok(details.y >= button.y + button.height);
+  }
+  await page.setViewportSize({width:1120,height:860});
   await close.click();
   assert.equal(await dialog.isVisible(), true);
   await close.click();
