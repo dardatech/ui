@@ -24,3 +24,5 @@ for (const button of document.querySelectorAll("#inspect, #inspect-index-job")) 
 }
 
 DardaUI.bindSplitPane(document.querySelector("#inbox"), document.querySelector(".desk-grip"), "example-width");
+
+DardaUI.bindTableSort(document.querySelector(".table-scroll table"));

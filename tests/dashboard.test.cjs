@@ -295,3 +295,22 @@ test("workbench default and keyboard-resizable split", async t => {
   assert.equal(await grip.isVisible(),false);
   assert.ok(await page.locator(".desk-paper").isVisible());
 });
+
+test("column sort is keyboard accessible, stable, and reversible on desktop and phone", async t => {
+  const page = await demo(t);
+  const header = page.getByRole("columnheader", {name:"Job", exact:true});
+  const first = page.locator("tbody tr").first();
+  assert.equal(await page.locator(".desk-row strong").evaluate(node => getComputedStyle(node).fontWeight), "400");
+  for (const width of [1120, 390]) {
+    await page.setViewportSize({width,height:820});
+    await header.getByRole("button").press("Enter");
+    assert.equal(await header.getAttribute("aria-sort"), "descending");
+    assert.match(await first.textContent(), /Index refresh/);
+    await header.getByRole("button").click();
+    assert.equal(await header.getAttribute("aria-sort"), "ascending");
+    assert.match(await first.textContent(), /Daily export/);
+    await header.getByRole("button").click();
+    assert.equal(await header.getAttribute("aria-sort"), null);
+    assert.match(await first.textContent(), /Daily export/);
+  }
+});
