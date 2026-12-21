@@ -42,16 +42,37 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   const appearance = page.getByRole("combobox", {name:"Appearance",exact:true});
   const reading = page.getByRole("combobox", {name:"Reading font",exact:true});
   const root = page.locator("html");
+  const wordmark = page.locator(".brand-wordmark");
   await appearance.waitFor();
   assert.equal(await appearance.locator("option").count(), 11);
   assert.equal(await appearance.locator(":scope > option").count(), 11);
-  for (const theme of ["terminal","tokyo-night","everforest","rose-pine-moon","solitude","hackerman","ethereal","bloomberg"]) {
+  const terminalThemes = ["terminal","tokyo-night","everforest","rose-pine-moon","solitude","hackerman","ethereal","bloomberg"];
+  const fontSizes = () => page.evaluate(() => Object.fromEntries([
+    "body", ".page-heading h2", ".page-heading .muted", ".panel-heading h3", ".nav-group", ".dashboard-nav a",
+    "#inspect", "#job-keyword", "#job-filters select", ".metric-label", ".table-scroll th", "#example-prose",
+  ].map(selector => [selector, getComputedStyle(document.querySelector(selector)).fontSize])));
+  await appearance.selectOption("light");
+  const lightSizes = await fontSizes();
+  const wordmarkFont = el => getComputedStyle(el).fontFamily;
+  assert.match(await wordmark.evaluate(wordmarkFont), /^"IBM Plex Mono"/);
+  assert.ok(await page.evaluate(async () => {
+    const faces = await document.fonts.load('700 19px "IBM Plex Mono"');
+    return faces.some(face => face.status === "loaded");
+  }));
+  for (const theme of ["dark", ...terminalThemes]) {
     await appearance.selectOption(theme);
-    assert.equal(await root.getAttribute("data-theme"), "terminal");
-    assert.equal(await root.getAttribute("data-terminal-palette"), theme === "terminal" ? null : theme);
+    assert.equal(await root.getAttribute("data-theme"), theme === "dark" ? theme : "terminal");
+    assert.equal(await root.getAttribute("data-terminal-palette"), ["dark", "terminal"].includes(theme) ? null : theme);
+    assert.deepEqual(await fontSizes(), lightSizes, `${theme} desktop font sizes`);
+    assert.match(await wordmark.evaluate(wordmarkFont), /^"IBM Plex Mono"/);
   }
   await appearance.selectOption("hackerman");
-  assert.equal(await page.getByRole("columnheader", {name:"Status"}).evaluate(el => getComputedStyle(el).overflowWrap), "normal");
+  const pageTitle = page.locator(".page-heading h2");
+  assert.equal(await pageTitle.evaluate(el => getComputedStyle(el).color), "rgb(133, 225, 251)");
+  assert.equal(await pageTitle.evaluate(el => getComputedStyle(el).textTransform), "none");
+  assert.equal(await page.locator(".nav-group").first().evaluate(el => getComputedStyle(el).textTransform), "uppercase");
+  const statusHeader = page.locator(".table-scroll th").filter({hasText:"Status"});
+  assert.equal(await statusHeader.evaluate(el => getComputedStyle(el).overflowWrap), "normal");
   await reading.selectOption("plex-mono");
   await page.reload();
   assert.equal(await appearance.inputValue(), "hackerman");
@@ -59,7 +80,7 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   await page.getByText("Worker notes").click();
   const prose = page.locator("#example-prose");
   assert.match(await prose.evaluate(node => getComputedStyle(node).fontFamily), /^"IBM Plex Mono"/);
-  assert.equal(await prose.evaluate(node => getComputedStyle(node).fontSize), "14px");
+  assert.equal(await prose.evaluate(node => getComputedStyle(node).fontSize), lightSizes["#example-prose"]);
   assert.ok(await page.evaluate(async () => {
     const faces = await document.fonts.load('italic 700 14px "IBM Plex Mono"');
     return faces.some(face => face.status === "loaded");
@@ -84,25 +105,39 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await picker.click();
   await appearance.selectOption("light");
+  const mobileSizes = await fontSizes();
+  for (const theme of ["dark", ...terminalThemes]) {
+    await appearance.selectOption(theme);
+    assert.deepEqual(await fontSizes(), mobileSizes, `${theme} mobile font sizes`);
+  }
+  await appearance.selectOption("light");
   assert.equal(await reading.isVisible(), false);
   assert.equal(await root.getAttribute("data-terminal-palette"), null);
+  assert.notEqual(await pageTitle.evaluate(el => getComputedStyle(el).color), "rgb(133, 225, 251)");
   await page.setViewportSize({width:1120,height:860});
   await page.locator(".topbar #appearance").waitFor();
 });
 
 test("compact shell gives the workspace more room and keeps quiet navigation usable", async t => {
   const page = await demo(t);
+  await page.emulateMedia({reducedMotion:"reduce"});
   await page.setViewportSize({width:1104,height:860});
   const sidebar = page.locator(".sidebar");
   const heading = page.locator(".workspace-content .page-heading");
   assert.ok(Math.abs((await sidebar.boundingBox()).width - 184) < 1);
   const inset = (await heading.boundingBox()).x - (await sidebar.boundingBox()).width;
   assert.ok(inset >= 18 && inset <= 19);
+  const breadcrumb = page.locator(".topbar .breadcrumb");
+  assert.ok(Math.abs((await breadcrumb.boundingBox()).x - (await heading.boundingBox()).x) < 1);
   const nav = page.getByRole("navigation", {name:"Sections"});
   const active = nav.getByRole("link", {name:"Overview"});
   const idle = nav.getByRole("link", {name:"Recent jobs"});
   for (const theme of ["light", "dark", "bloomberg"]) {
     await page.getByRole("combobox", {name:"Appearance",exact:true}).selectOption(theme);
+    assert.equal(await page.locator("#recent-jobs-title").evaluate(el => getComputedStyle(el).textTransform), "none");
+    const quietButton = page.locator("#inspect-index-job");
+    assert.equal(await quietButton.evaluate(el => getComputedStyle(el).borderColor),
+                 await page.locator("#recent").evaluate(el => getComputedStyle(el).borderColor));
     for (const link of [active, idle]) {
       assert.equal(await link.evaluate(el => getComputedStyle(el).borderTopColor), "rgba(0, 0, 0, 0)");
       assert.ok((await link.boundingBox()).height >= 40);
