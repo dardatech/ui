@@ -22,3 +22,5 @@ DardaUI.createMeter(document.querySelector("#worker-progress"), "Index refresh",
 for (const button of document.querySelectorAll("#inspect, #inspect-index-job")) {
   button.addEventListener("click", () => DardaUI.openDialog(document.querySelector("#worker-details")));
 }
+
+DardaUI.bindSplitPane(document.querySelector("#inbox"), document.querySelector(".desk-grip"), "example-width");

@@ -278,3 +278,20 @@ test("action links keep native keyboard navigation", async t => {
   await page.keyboard.press("Enter");
   assert.equal(new URL(page.url()).hash, "#appearance-options");
 });
+
+test("workbench default and keyboard-resizable split", async t => {
+  const page = await demo(t);
+  await page.evaluate(() => {
+    document.documentElement.classList.add("workbench");
+    DardaUI.mountAppearance({themeSelect:document.createElement("select"),storagePrefix:"desk",defaultTheme:"hackerman"});
+  });
+  assert.equal(await page.locator("html").getAttribute("data-terminal-palette"), "hackerman");
+  const grip = page.getByRole("separator",{name:"List width"});
+  await grip.press("ArrowRight");
+  assert.equal(await grip.getAttribute("aria-valuenow"),"43");
+  await page.reload();
+  assert.equal(await grip.getAttribute("aria-valuenow"),"43");
+  await page.setViewportSize({width:390,height:750});
+  assert.equal(await grip.isVisible(),false);
+  assert.ok(await page.locator(".desk-paper").isVisible());
+});

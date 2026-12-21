@@ -47,3 +47,9 @@ For a versioned snapshot, one way to export the files is `git archive --format=t
 Run `python3 -m http.server 8000` from the repository root and open `/examples/dashboard.html` to inspect the example. For browser tests use `npm ci`, `npx playwright install chromium`, and `npm test`. You can set `UI_TEST_CHROMIUM` to use an existing Chromium executable. The tests cover appearance persistence, font loading, mobile navigation, dialog cancellation and progress semantics.
 
 Terminal palettes are adapted from the Docsrc dashboard. Palette references include [Tokyo Night](https://github.com/folke/tokyonight.nvim), [Everforest](https://github.com/sainnhe/everforest), [Rosé Pine](https://rosepinetheme.com/), Omarchy’s Solitude, Hackerman and Ethereal palettes, and [Berg](https://github.com/jx22/berg). The JetBrainsMono Nerd Font and IBM Plex builds are bundled with their license notices in `assets/`. Bloomberg Prop Unicode N is a local-only font preference with IBM Plex Sans as the fallback.
+
+### Workbench
+
+Add `class="workbench"` to the root element for a compact dashboard with IBM Plex Mono controls, IBM Plex Sans headings and reading text, and bottom navigation on phones. Pass `defaultTheme: "hackerman"` to `mountAppearance` to set a first-visit palette. Existing palette choices win. Omit the reading font selector when using fixed typography.
+
+Use `.desk-split` with `.desk-list`, a labeled `.desk-grip` and `.desk-reader` as siblings. Call `DardaUI.bindSplitPane(container, handle, storageKey)` once. Drag or press the arrow keys to adjust the list width. Double click resets it. On phones the panes stack and the application can choose which pane to display. The example includes the minimum markup. Use `.desk-tabs` for a view switch, `.desk-grid` around data tables and `.desk-command` for a searchable command dialog.
