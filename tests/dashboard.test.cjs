@@ -42,6 +42,7 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   const appearance = page.getByRole("combobox", {name:"Appearance",exact:true});
   const reading = page.getByRole("combobox", {name:"Reading font",exact:true});
   const root = page.locator("html");
+  const wordmark = page.locator(".brand-wordmark");
   await appearance.waitFor();
   assert.equal(await appearance.locator("option").count(), 11);
   assert.equal(await appearance.locator(":scope > option").count(), 11);
@@ -52,11 +53,18 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   ].map(selector => [selector, getComputedStyle(document.querySelector(selector)).fontSize])));
   await appearance.selectOption("light");
   const lightSizes = await fontSizes();
+  const wordmarkFont = el => getComputedStyle(el).fontFamily;
+  assert.match(await wordmark.evaluate(wordmarkFont), /^"IBM Plex Mono"/);
+  assert.ok(await page.evaluate(async () => {
+    const faces = await document.fonts.load('700 19px "IBM Plex Mono"');
+    return faces.some(face => face.status === "loaded");
+  }));
   for (const theme of ["dark", ...terminalThemes]) {
     await appearance.selectOption(theme);
     assert.equal(await root.getAttribute("data-theme"), theme === "dark" ? theme : "terminal");
     assert.equal(await root.getAttribute("data-terminal-palette"), ["dark", "terminal"].includes(theme) ? null : theme);
     assert.deepEqual(await fontSizes(), lightSizes, `${theme} desktop font sizes`);
+    assert.match(await wordmark.evaluate(wordmarkFont), /^"IBM Plex Mono"/);
   }
   await appearance.selectOption("hackerman");
   const pageTitle = page.locator(".page-heading h2");
