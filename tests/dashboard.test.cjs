@@ -107,17 +107,24 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
 
 test("compact shell gives the workspace more room and keeps quiet navigation usable", async t => {
   const page = await demo(t);
+  await page.emulateMedia({reducedMotion:"reduce"});
   await page.setViewportSize({width:1104,height:860});
   const sidebar = page.locator(".sidebar");
   const heading = page.locator(".workspace-content .page-heading");
   assert.ok(Math.abs((await sidebar.boundingBox()).width - 184) < 1);
   const inset = (await heading.boundingBox()).x - (await sidebar.boundingBox()).width;
   assert.ok(inset >= 18 && inset <= 19);
+  const breadcrumb = page.locator(".topbar .breadcrumb");
+  assert.ok(Math.abs((await breadcrumb.boundingBox()).x - (await heading.boundingBox()).x) < 1);
   const nav = page.getByRole("navigation", {name:"Sections"});
   const active = nav.getByRole("link", {name:"Overview"});
   const idle = nav.getByRole("link", {name:"Recent jobs"});
   for (const theme of ["light", "dark", "bloomberg"]) {
     await page.getByRole("combobox", {name:"Appearance",exact:true}).selectOption(theme);
+    assert.equal(await page.locator("#recent-jobs-title").evaluate(el => getComputedStyle(el).textTransform), "none");
+    const quietButton = page.locator("#inspect-index-job");
+    assert.equal(await quietButton.evaluate(el => getComputedStyle(el).borderColor),
+                 await page.locator("#recent").evaluate(el => getComputedStyle(el).borderColor));
     for (const link of [active, idle]) {
       assert.equal(await link.evaluate(el => getComputedStyle(el).borderTopColor), "rgba(0, 0, 0, 0)");
       assert.ok((await link.boundingBox()).height >= 40);
