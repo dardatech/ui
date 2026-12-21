@@ -331,6 +331,27 @@ test("workbench default and keyboard-resizable split", async t => {
   assert.ok(await page.locator(".desk-paper").isVisible());
 });
 
+test("reader fullscreen toggle stays at the right edge on desktop and phone", async t => {
+  const page = await demo(t);
+  const toggle = page.locator("#reader-fullscreen");
+  for (const width of [1120, 375]) {
+    await page.setViewportSize({width,height:800});
+    const right = () => toggle.evaluate(el => el.getBoundingClientRect().right);
+    const initial = await right();
+    const path = toggle.locator("path");
+    const normal = await path.getAttribute("d");
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-label"), "Exit fullscreen");
+    assert.notEqual(await path.getAttribute("d"), normal);
+    assert.equal(await right(), initial);
+    assert.ok(await page.locator("#inbox .desk-list").isHidden());
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-label"), "Enter fullscreen");
+    assert.equal(await path.getAttribute("d"), normal);
+    assert.ok(await page.locator("#inbox .desk-list").isVisible());
+  }
+});
+
 test("undo count stays compact without moving the reader", async t => {
   const page = await demo(t);
   for(const width of [1120, 360]){

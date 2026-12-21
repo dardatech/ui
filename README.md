@@ -54,6 +54,8 @@ Add `class="workbench"` to the root element for a compact dashboard with IBM Ple
 
 Use `.desk-split` with `.desk-list`, a labeled `.desk-grip` and `.desk-reader` as siblings. Call `DardaUI.bindSplitPane(container, handle, storageKey)` once. Drag or press the arrow keys to adjust the list width. Double click resets it. On phones the panes stack and the application can choose which pane to display. The example includes the minimum markup. Use `.desk-tabs` for a view switch, `.desk-grid` around data tables and `.desk-command` for a searchable command dialog.
 
+Use a single button at the end of the reader toolbar and call `DardaUI.setReaderFullscreen(button, full)` to update its icon, accessible name and Enter or Esc hint. Keep the button mounted in both layouts. The host controls the layout and handles the shortcuts.
+
 Place a `.desk-undo` group in the reader's `.desk-bar`. Its first button undoes the latest action. Its second displays the count and opens history. Keep both buttons mounted and disabled at zero. Give each an accessible name since narrow layouts show only the glyph and count. For `.desk-undo-history`, use a div per action with a text container, optional `small` details and a button. The host handles timing and actions.
 
 Use `data-seen="true"` on a `.desk-row` to give a previously opened title regular weight.
