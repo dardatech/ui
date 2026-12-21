@@ -251,6 +251,41 @@ test("native dialog cancellation and progress semantics", async t => {
   assert.equal(await bar.evaluate(node => node.position), -1);
 });
 
+test("short dialog headings leave the entire body width available", async t => {
+  const page = await demo(t);
+  await page.getByRole("button", {name:"Inspect worker"}).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.evaluate(node => {
+    document.documentElement.classList.add("workbench");
+    const body = document.createElement("div");
+    for (const label of ["Commands", "Search"]) {
+      const row = document.createElement("div");
+      row.className = "toolbar";
+      row.textContent = label;
+      body.append(row);
+    }
+    node.querySelector(".detail-list").replaceWith(body);
+  });
+  for (const wrapped of [false, true]) {
+    if (wrapped) await dialog.evaluate(node => {
+      const header = document.createElement("div");
+      header.className = "panel-heading";
+      const title = node.querySelector("h3");
+      title.before(header);
+      header.append(title);
+    });
+    for (const width of [1120, 375]) {
+      await page.setViewportSize({width,height:860});
+      const [first, second] = await dialog.locator(".toolbar").evaluateAll(rows =>
+        rows.map(row => row.getBoundingClientRect().toJSON()));
+      const close = await dialog.getByRole("button", {name:"Close"}).boundingBox();
+      assert.equal(first.right, close.x + close.width);
+      assert.equal(first.width, second.width);
+      assert.ok(first.top >= close.y + close.height);
+    }
+  }
+});
+
 test("a consumer-supplied dialog close button honors the cancel contract", async t => {
   const page = await demo(t);
   const dialog = page.getByRole("dialog", {name:"Worker details"});
@@ -277,4 +312,76 @@ test("action links keep native keyboard navigation", async t => {
   await link.focus();
   await page.keyboard.press("Enter");
   assert.equal(new URL(page.url()).hash, "#appearance-options");
+});
+
+test("workbench default and keyboard-resizable split", async t => {
+  const page = await demo(t);
+  await page.evaluate(() => {
+    document.documentElement.classList.add("workbench");
+    DardaUI.mountAppearance({themeSelect:document.createElement("select"),storagePrefix:"desk",defaultTheme:"hackerman"});
+  });
+  assert.equal(await page.locator("html").getAttribute("data-terminal-palette"), "hackerman");
+  const grip = page.getByRole("separator",{name:"List width"});
+  await grip.press("ArrowRight");
+  assert.equal(await grip.getAttribute("aria-valuenow"),"43");
+  await page.reload();
+  assert.equal(await grip.getAttribute("aria-valuenow"),"43");
+  await page.setViewportSize({width:390,height:750});
+  assert.equal(await grip.isVisible(),false);
+  assert.ok(await page.locator(".desk-paper").isVisible());
+});
+
+test("reader fullscreen toggle stays at the right edge on desktop and phone", async t => {
+  const page = await demo(t);
+  const toggle = page.locator("#reader-fullscreen");
+  for (const width of [1120, 375]) {
+    await page.setViewportSize({width,height:800});
+    const right = () => toggle.evaluate(el => el.getBoundingClientRect().right);
+    const initial = await right();
+    const path = toggle.locator("path");
+    const normal = await path.getAttribute("d");
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-label"), "Exit fullscreen");
+    assert.notEqual(await path.getAttribute("d"), normal);
+    assert.equal(await right(), initial);
+    assert.ok(await page.locator("#inbox .desk-list").isHidden());
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-label"), "Enter fullscreen");
+    assert.equal(await path.getAttribute("d"), normal);
+    assert.ok(await page.locator("#inbox .desk-list").isVisible());
+  }
+});
+
+test("undo count stays compact without moving the reader", async t => {
+  const page = await demo(t);
+  for(const width of [1120, 360]){
+    await page.setViewportSize({width,height:800});
+    const count = page.getByRole("button",{name:"Undo history"});
+    const paper = page.locator(".desk-paper");
+    const before = await paper.boundingBox();
+    await count.evaluate(node=>{node.disabled=false;node.textContent="12";});
+    assert.deepEqual(await paper.boundingBox(), before);
+    assert.equal(await page.locator(".undo-label").isVisible(), width>780);
+    if(width<=780)assert.ok((await count.boundingBox()).height>=44);
+    await count.evaluate(node=>{node.disabled=true;node.textContent="0";});
+  }
+});
+
+test("column sort is keyboard accessible, stable, and reversible on desktop and phone", async t => {
+  const page = await demo(t);
+  const header = page.getByRole("columnheader", {name:"Job", exact:true});
+  const first = page.locator("tbody tr").first();
+  assert.equal(await page.locator(".desk-row strong").evaluate(node => getComputedStyle(node).fontWeight), "400");
+  for (const width of [1120, 390]) {
+    await page.setViewportSize({width,height:820});
+    await header.getByRole("button").press("Enter");
+    assert.equal(await header.getAttribute("aria-sort"), "descending");
+    assert.match(await first.textContent(), /Index refresh/);
+    await header.getByRole("button").click();
+    assert.equal(await header.getAttribute("aria-sort"), "ascending");
+    assert.match(await first.textContent(), /Daily export/);
+    await header.getByRole("button").click();
+    assert.equal(await header.getAttribute("aria-sort"), null);
+    assert.match(await first.textContent(), /Daily export/);
+  }
 });

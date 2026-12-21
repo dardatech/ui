@@ -47,3 +47,17 @@ For a versioned snapshot, one way to export the files is `git archive --format=t
 Run `python3 -m http.server 8000` from the repository root and open `/examples/dashboard.html` to inspect the example. For browser tests use `npm ci`, `npx playwright install chromium`, and `npm test`. You can set `UI_TEST_CHROMIUM` to use an existing Chromium executable. The tests cover appearance persistence, font loading, mobile navigation, dialog cancellation and progress semantics.
 
 Terminal palettes are adapted from the Docsrc dashboard. Palette references include [Tokyo Night](https://github.com/folke/tokyonight.nvim), [Everforest](https://github.com/sainnhe/everforest), [Rosé Pine](https://rosepinetheme.com/), Omarchy’s Solitude, Hackerman and Ethereal palettes, and [Berg](https://github.com/jx22/berg). The JetBrainsMono Nerd Font and IBM Plex builds are bundled with their license notices in `assets/`. Bloomberg Prop Unicode N is a local-only font preference with IBM Plex Sans as the fallback.
+
+### Workbench
+
+Add `class="workbench"` to the root element for a compact dashboard with IBM Plex Mono controls, IBM Plex Sans headings and reading text, and bottom navigation on phones. Pass `defaultTheme: "hackerman"` to `mountAppearance` to set a first-visit palette. Existing palette choices win. Omit the reading font selector when using fixed typography.
+
+Use `.desk-split` with `.desk-list`, a labeled `.desk-grip` and `.desk-reader` as siblings. Call `DardaUI.bindSplitPane(container, handle, storageKey)` once. Drag or press the arrow keys to adjust the list width. Double click resets it. On phones the panes stack and the application can choose which pane to display. The example includes the minimum markup. Use `.desk-tabs` for a view switch, `.desk-grid` around data tables and `.desk-command` for a searchable command dialog.
+
+Use a single button at the end of the reader toolbar and call `DardaUI.setReaderFullscreen(button, full)` to update its icon, accessible name and Enter or Esc hint. Keep the button mounted in both layouts. The host controls the layout and handles the shortcuts.
+
+Place a `.desk-undo` group in the reader's `.desk-bar`. Its first button undoes the latest action. Its second displays the count and opens history. Keep both buttons mounted and disabled at zero. Give each an accessible name since narrow layouts show only the glyph and count. For `.desk-undo-history`, use a div per action with a text container, optional `small` details and a button. The host handles timing and actions.
+
+Use `data-seen="true"` on a `.desk-row` to give a previously opened title regular weight.
+
+Call `DardaUI.bindTableSort(table, options)` on a populated table with one header row and body. Plain text column headers cycle through descending, ascending and the original order. Headers containing controls are left alone. The function returns a reset callback. Set `multiple: true` for Shift-click sorting. Save the `[name, direction]` pairs from `onChange(order)` and pass them back as `order` on refresh. The default comparison uses `data-sort-value`, a timestamp or the cell text. Use `value(row, name, index)` for numeric and domain-specific keys. Pass `rows` and `render(sorted)` to order a full dataset before paging.

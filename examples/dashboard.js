@@ -22,3 +22,24 @@ DardaUI.createMeter(document.querySelector("#worker-progress"), "Index refresh",
 for (const button of document.querySelectorAll("#inspect, #inspect-index-job")) {
   button.addEventListener("click", () => DardaUI.openDialog(document.querySelector("#worker-details")));
 }
+
+DardaUI.bindSplitPane(document.querySelector("#inbox"), document.querySelector(".desk-grip"), "example-width");
+
+DardaUI.bindTableSort(document.querySelector(".table-scroll table"));
+
+const readerToggle = document.querySelector("#reader-fullscreen");
+const inbox = document.querySelector("#inbox");
+function focusReader(full) {
+  inbox.querySelector(".desk-list").hidden = inbox.querySelector(".desk-grip").hidden = full;
+  inbox.querySelector(".desk-reader").style.gridColumn = full ? "1 / -1" : "";
+  DardaUI.setReaderFullscreen(readerToggle, full);
+}
+readerToggle.onclick = () => focusReader(!inbox.querySelector(".desk-list").hidden);
+inbox.addEventListener("keydown", event => {
+  if (event.key === "Escape") focusReader(false);
+  if (event.key === "Enter" && event.target.closest(".desk-row")) {
+    focusReader(true);
+    readerToggle.focus();
+  }
+});
+focusReader(false);
