@@ -331,6 +331,21 @@ test("workbench default and keyboard-resizable split", async t => {
   assert.ok(await page.locator(".desk-paper").isVisible());
 });
 
+test("undo count stays compact without moving the reader", async t => {
+  const page = await demo(t);
+  for(const width of [1120, 360]){
+    await page.setViewportSize({width,height:800});
+    const count = page.getByRole("button",{name:"Undo history"});
+    const paper = page.locator(".desk-paper");
+    const before = await paper.boundingBox();
+    await count.evaluate(node=>{node.disabled=false;node.textContent="12";});
+    assert.deepEqual(await paper.boundingBox(), before);
+    assert.equal(await page.locator(".undo-label").isVisible(), width>780);
+    if(width<=780)assert.ok((await count.boundingBox()).height>=44);
+    await count.evaluate(node=>{node.disabled=true;node.textContent="0";});
+  }
+});
+
 test("column sort is keyboard accessible, stable, and reversible on desktop and phone", async t => {
   const page = await demo(t);
   const header = page.getByRole("columnheader", {name:"Job", exact:true});
