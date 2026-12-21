@@ -251,6 +251,41 @@ test("native dialog cancellation and progress semantics", async t => {
   assert.equal(await bar.evaluate(node => node.position), -1);
 });
 
+test("short dialog headings leave the entire body width available", async t => {
+  const page = await demo(t);
+  await page.getByRole("button", {name:"Inspect worker"}).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.evaluate(node => {
+    document.documentElement.classList.add("workbench");
+    const body = document.createElement("div");
+    for (const label of ["Commands", "Search"]) {
+      const row = document.createElement("div");
+      row.className = "toolbar";
+      row.textContent = label;
+      body.append(row);
+    }
+    node.querySelector(".detail-list").replaceWith(body);
+  });
+  for (const wrapped of [false, true]) {
+    if (wrapped) await dialog.evaluate(node => {
+      const header = document.createElement("div");
+      header.className = "panel-heading";
+      const title = node.querySelector("h3");
+      title.before(header);
+      header.append(title);
+    });
+    for (const width of [1120, 375]) {
+      await page.setViewportSize({width,height:860});
+      const [first, second] = await dialog.locator(".toolbar").evaluateAll(rows =>
+        rows.map(row => row.getBoundingClientRect().toJSON()));
+      const close = await dialog.getByRole("button", {name:"Close"}).boundingBox();
+      assert.equal(first.right, close.x + close.width);
+      assert.equal(first.width, second.width);
+      assert.ok(first.top >= close.y + close.height);
+    }
+  }
+});
+
 test("a consumer-supplied dialog close button honors the cancel contract", async t => {
   const page = await demo(t);
   const dialog = page.getByRole("dialog", {name:"Worker details"});
