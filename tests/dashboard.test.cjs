@@ -47,7 +47,7 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   assert.equal(await appearance.locator(":scope > option").count(), 11);
   const terminalThemes = ["terminal","tokyo-night","everforest","rose-pine-moon","solitude","hackerman","ethereal","bloomberg"];
   const fontSizes = () => page.evaluate(() => Object.fromEntries([
-    "body", ".page-heading h2", ".panel-heading h3", ".nav-group", ".dashboard-nav a",
+    "body", ".page-heading h2", ".page-heading .muted", ".panel-heading h3", ".nav-group", ".dashboard-nav a",
     "#inspect", "#job-keyword", "#job-filters select", ".metric-label", ".table-scroll th", "#example-prose",
   ].map(selector => [selector, getComputedStyle(document.querySelector(selector)).fontSize])));
   await appearance.selectOption("light");
@@ -59,6 +59,10 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
     assert.deepEqual(await fontSizes(), lightSizes, `${theme} desktop font sizes`);
   }
   await appearance.selectOption("hackerman");
+  const pageTitle = page.locator(".page-heading h2");
+  assert.equal(await pageTitle.evaluate(el => getComputedStyle(el).color), "rgb(133, 225, 251)");
+  assert.equal(await pageTitle.evaluate(el => getComputedStyle(el).textTransform), "none");
+  assert.equal(await page.locator(".nav-group").first().evaluate(el => getComputedStyle(el).textTransform), "uppercase");
   const statusHeader = page.locator(".table-scroll th").filter({hasText:"Status"});
   assert.equal(await statusHeader.evaluate(el => getComputedStyle(el).overflowWrap), "normal");
   await reading.selectOption("plex-mono");
@@ -101,6 +105,7 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   await appearance.selectOption("light");
   assert.equal(await reading.isVisible(), false);
   assert.equal(await root.getAttribute("data-terminal-palette"), null);
+  assert.notEqual(await pageTitle.evaluate(el => getComputedStyle(el).color), "rgb(133, 225, 251)");
   await page.setViewportSize({width:1120,height:860});
   await page.locator(".topbar #appearance").waitFor();
 });
