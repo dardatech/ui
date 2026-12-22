@@ -723,4 +723,10 @@ test("a visual shortcut leaves the action label and its text unchanged", async t
   assert.equal((await action.textContent()).trim(),"↶Undo");
   assert.equal(await action.getAttribute("aria-keyshortcuts"),"u");
   assert.equal(await hint.evaluate(el => getComputedStyle(el, "::after").content),'"u"');
+  await action.evaluate(button => button.parentElement.classList.add("shortcut-actions"));
+  assert.equal(await hint.isVisible(),true);
+  await page.setViewportSize({width:390,height:850});
+  const mobileAction = page.locator(".desk-undo button").first();
+  assert.equal(await mobileAction.locator("kbd").isVisible(),false);
+  assert.equal(await mobileAction.getAttribute("aria-keyshortcuts"),"u");
 });
