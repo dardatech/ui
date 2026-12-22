@@ -164,6 +164,44 @@ test("Console layout and palette switch independently and survive reload", async
   assert.notEqual(await style(".card","borderTopLeftRadius"), "0px");
 });
 
+test("Console measures text, navigation, and split panes in character cells", async t => {
+  const page = await demo(t);
+  await page.locator("html").evaluate(el => el.classList.add("workbench"));
+  await page.getByLabel("Appearance", {exact:true}).selectOption("terminal");
+  await page.getByRole("combobox", {name:"Layout",exact:true}).selectOption("console");
+  for (const width of [1120, 390]) {
+    await page.setViewportSize({width,height:850});
+    if (width === 390) await page.getByRole("button", {name:"All sections"}).click();
+    const grid = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const root = getComputedStyle(document.documentElement);
+      const canvas = document.createElement("canvas").getContext("2d");
+      canvas.font = root.fontSize + " " + root.fontFamily;
+      const cell = canvas.measureText("0").width;
+      const sizes = [".brand strong", ".page-heading h1", ".metric-value", ".state-pill", "#inspect",
+        "#recent-jobs-title", ".desk-grid th", ".desk-row strong", ".desk-paper", "kbd"].map(selector => {
+        const style = getComputedStyle(document.querySelector(selector));
+        return [style.fontFamily,style.fontSize,style.lineHeight,parseFloat(style.letterSpacing) || 0];
+      });
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      return {sizes, family:root.fontFamily, size:root.fontSize, line:parseFloat(root.lineHeight), cell,
+        navHeight:box("#sections a").height, navStride:box("#sections a+a").y-box("#sections a").y,
+        tabHeight:box("th button.table-sort").height, sidebar:box(".sidebar").width,
+        listWidth:box(".desk-list").width};
+    });
+    assert.deepEqual(grid.sizes, grid.sizes.map(() => [grid.family,grid.size,grid.line+"px",0]));
+    const hitHeight = grid.line * (width > 780 ? 1 : 2);
+    assert.equal(grid.navHeight,hitHeight);
+    assert.equal(grid.tabHeight,hitHeight);
+    assert.equal(grid.navStride,width > 780 ? hitHeight : 0);
+    if (width > 780) {
+      for (const span of [grid.sidebar,grid.listWidth]) {
+        assert.ok(Math.abs(span - Math.round(span/grid.cell)*grid.cell) < .25, `off-grid width ${span}`);
+      }
+    }
+  }
+});
+
 test("Solarized dark palette surfaces and accents", async t => {
   const page = await demo(t);
   await page.getByRole("combobox", {name:"Appearance",exact:true}).selectOption("solarized");
