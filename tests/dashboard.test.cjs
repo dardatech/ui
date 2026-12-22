@@ -46,7 +46,9 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   await appearance.waitFor();
   assert.equal(await appearance.locator("option").count(), 11);
   assert.equal(await appearance.locator(":scope > option").count(), 11);
-  const terminalThemes = ["terminal","tokyo-night","everforest","rose-pine-moon","solitude","hackerman","ethereal","bloomberg"];
+  const terminalThemes = ["solarized","tokyo-night","everforest","rose-pine-moon","solitude","hackerman","ethereal","bloomberg"];
+  assert.equal(await appearance.locator('option[value="terminal"]').count(), 0);
+  assert.equal(await appearance.locator('option[value="solarized"]').textContent(), "Solarized");
   const fontSizes = () => page.evaluate(() => Object.fromEntries([
     "body", ".page-heading h1", ".page-heading .muted", ".panel-heading h3", ".nav-group", ".dashboard-nav a",
     "#inspect", "#job-keyword", "#job-filters select", ".metric-label", ".table-scroll th", "#example-prose",
@@ -62,13 +64,13 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   for (const theme of ["dark", ...terminalThemes]) {
     await appearance.selectOption(theme);
     assert.equal(await root.getAttribute("data-theme"), theme === "dark" ? theme : "terminal");
-    assert.equal(await root.getAttribute("data-terminal-palette"), ["dark", "terminal"].includes(theme) ? null : theme);
+    assert.equal(await root.getAttribute("data-terminal-palette"), theme === "dark" ? null : theme);
     assert.deepEqual(await fontSizes(), lightSizes, `${theme} desktop font sizes`);
     assert.match(await wordmark.evaluate(wordmarkFont), /^"IBM Plex Mono"/);
   }
   await appearance.selectOption("hackerman");
   const pageTitle = page.locator(".page-heading h1");
-  assert.equal(await pageTitle.evaluate(el => getComputedStyle(el).color), "rgb(133, 225, 251)");
+  assert.equal(await pageTitle.evaluate(el => getComputedStyle(el).color), "rgb(156, 188, 215)");
   assert.equal(await pageTitle.evaluate(el => getComputedStyle(el).textTransform), "none");
   assert.equal(await page.locator(".nav-group").first().evaluate(el => getComputedStyle(el).textTransform), "uppercase");
   const statusHeader = page.locator(".table-scroll th").filter({hasText:"Status"});
@@ -113,9 +115,21 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   await appearance.selectOption("light");
   assert.equal(await reading.isVisible(), false);
   assert.equal(await root.getAttribute("data-terminal-palette"), null);
-  assert.notEqual(await pageTitle.evaluate(el => getComputedStyle(el).color), "rgb(133, 225, 251)");
+  assert.notEqual(await pageTitle.evaluate(el => getComputedStyle(el).color), "rgb(156, 188, 215)");
   await page.setViewportSize({width:1120,height:860});
   await page.locator(".topbar #appearance").waitFor();
+});
+
+test("saved Terminal preferences move to the Solarized dark palette", async t => {
+  const page = await demo(t);
+  await page.evaluate(() => localStorage.setItem("service-console-demo-appearance", "terminal"));
+  await page.reload();
+  const appearance = page.getByRole("combobox", {name:"Appearance",exact:true});
+  assert.equal(await appearance.inputValue(), "solarized");
+  assert.equal(await page.evaluate(() => localStorage.getItem("service-console-demo-appearance")), "solarized");
+  assert.equal(await page.locator("html").getAttribute("data-terminal-palette"), "solarized");
+  assert.equal(await page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(0, 43, 54)");
+  assert.equal(await page.locator(".sidebar").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(0, 33, 43)");
 });
 
 test("compact shell gives the workspace more room and keeps quiet navigation usable", async t => {
@@ -311,7 +325,7 @@ test("action links keep native keyboard navigation", async t => {
   assert.ok(await link.evaluate(node => parseFloat(getComputedStyle(node).borderTopWidth) > 0));
   await link.focus();
   await page.keyboard.press("Enter");
-  assert.equal(new URL(page.url()).hash, "#appearance-options");
+  await page.waitForURL(url => url.hash === "#appearance-options");
 });
 
 test("workbench default and keyboard-resizable split", async t => {
@@ -467,6 +481,10 @@ test("sortable tree tables retain branches when sorted and filtered", async t =>
   for (const width of [1120,390]) {
     await page.setViewportSize({width,height:820});
     assert.deepEqual(await labels.allTextContents(), ["daily","export","index","refresh"]);
+    const branches = table.locator(".tree-label[data-branch]");
+    assert.deepEqual(await branches.allTextContents(), ["daily","index"]);
+    assert.ok(await branches.evaluateAll(nodes =>
+      nodes.every(node => parseFloat(getComputedStyle(node,"::after").height) >= 8)));
     const offsets = await table.evaluate(grid => {
       const left = el => {
         const range = document.createRange();
@@ -485,6 +503,9 @@ test("sortable tree tables retain branches when sorted and filtered", async t =>
     assert.deepEqual(await labels.allTextContents(), ["daily","index","refresh"]);
     assert.equal(await table.locator(".tree-context").count(),2);
     assert.equal(await table.locator(".tree-guide.ends").count(),2);
+    assert.deepEqual(await branches.allTextContents(), ["daily","index"]);
+    await page.locator("#group-filter").fill("export");
+    assert.deepEqual(await branches.allTextContents(), ["daily"]);
     await page.locator("#group-filter").fill("");
     await table.getByRole("button",{name:"Jobs",exact:true}).click();
     await table.getByRole("button",{name:"Jobs",exact:true}).click();
