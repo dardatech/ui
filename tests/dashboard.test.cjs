@@ -135,17 +135,23 @@ test("Console layout and palette switch independently and survive reload", async
   assert.ok((await page.locator("#sections a").first().boundingBox()).height < originalRow.height);
   assert.equal(await style("body","backgroundColor"), "rgb(26, 27, 38)");
   assert.equal(await style(".desk-grid th","backgroundColor"), "rgb(146, 206, 89)");
+  await page.locator(".desk-row[aria-current]").hover();
   assert.equal(await style(".desk-row[aria-current]","backgroundColor"), "rgb(91, 210, 250)");
   assert.equal(await style(".desk-row[aria-current] strong","color"), "rgb(26, 27, 38)");
   assert.match(await style(".meter-track","maskImage"), /repeating-linear-gradient/);
   await page.locator("#worker-progress .meter").evaluate(el => DardaUI.updateMeter(el,0,null));
   assert.equal(await style("#worker-progress .meter-fill","animationName"), "none");
-  for (const palette of ["tokyo-night", "light"]) {
+  for (const palette of await theme.locator("option").evaluateAll(opts => opts.map(o => o.value))) {
     await theme.selectOption(palette);
     assert.equal(await layout.inputValue(), "console");
     assert.equal(await style(".card","borderTopLeftRadius"), "0px");
-    assert.notEqual(await style(".desk-grid th","backgroundColor"), "rgb(146, 206, 89)");
+    const header = await style(".desk-grid th","backgroundColor");
+    assert.equal(await style(".desk-grid th:nth-child(2)","backgroundColor"), header);
+    assert.equal(await style("#recent-jobs-title","backgroundColor"), header);
+    assert.notEqual(await style(".desk-grid th","color"), header);
+    assert.notEqual(await style(".desk-row[aria-current]","backgroundColor"), await style("body","backgroundColor"));
   }
+  await theme.selectOption("light");
   await page.reload();
   assert.equal(await layout.inputValue(), "console");
   assert.equal(await theme.inputValue(), "light");

@@ -689,6 +689,10 @@ kbd.shortcut-hint[data-key]::after{content:attr(data-key);text-transform:upperca
   & :is(.dashboard-shell,.dashboard-dialog) :is(h1,h2,h3,h4){letter-spacing:0}
   & :is(.page-heading h1,.page-heading h2,.dashboard-page>h2,.brand strong){color:var(--info)}
   & :is(.panel-heading,.panel-stat-section) :is(h2,h3,h4){color:var(--good)}
+  & .card>.panel-heading{background:color-mix(in srgb,var(--good) 12%,var(--bg))}
+  & .card>.panel-heading :is(h2,h3,h4){
+    background:var(--good);color:var(--bg);padding-inline:.65ch;
+  }
   & :is(.nav-group,.metric-label,.desk-label,.meter-heading){color:var(--info)}
   & .dashboard-shell{--workspace-gutter:1.5ch;--workspace-content-padding:1ch var(--workspace-gutter) 3ch}
   & :is(.sidebar,.desk-reader,.desk-bar,.topbar){background:var(--bg)}
@@ -720,8 +724,12 @@ kbd.shortcut-hint[data-key]::after{content:attr(data-key);text-transform:upperca
   }
   & thead th .table-sort span, & thead th .table-sort span:empty::before{color:inherit;opacity:1}
   & thead th button.table-sort:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
-  & :is(.dashboard-nav,.dashboard-shortcuts,.dashboard-tabs,.desk-tabs) :is([aria-current=page],[aria-pressed=true],[aria-selected=true]),
-  & .desk-row[aria-current=true], & [role=listbox] [role=option][aria-selected=true]{
+  & :is(.desk-grid,.table-scroll) tbody tr:is(:hover,:focus-within){
+    background:color-mix(in srgb,var(--accent) 15%,var(--bg));
+  }
+  & :is(.dashboard-nav,.dashboard-shortcuts,.dashboard-tabs,.desk-tabs) :is(button,a):is([aria-current=page],[aria-pressed=true],[aria-selected=true]),
+  & .desk-list .desk-row[aria-current=true], & [role=listbox] [role=option][aria-selected=true],
+  & :is(.desk-grid,.table-scroll) tbody tr[aria-selected=true]{
     color:var(--accent-ink);background:var(--accent);border-color:var(--accent);box-shadow:none;
     --focus-ring:2px solid var(--accent-ink);
   }
