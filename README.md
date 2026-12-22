@@ -66,6 +66,8 @@ Pass a separate labeled `layoutSelect` to offer **Standard** and **Console**. Co
 
 Console paints the entire heading row across its column. Put actions and status text inside the row. Use `.page-heading` for the page title, `.panel-heading` or `.section-heading` for sections, and an `h4` in a panel heading or `.panel-stat-section` for subsections. Use `thead th` in `.desk-grid` or `.table-scroll` for column headers. Custom rows can opt in with `.console-section` or `.console-subsection`. The four fills come from `--console-page`, `--console-section`, `--console-subsection`, and `--console-table`. Keep prose headings inside the document body.
 
+For an inline logo or icon beside text, use `.dashboard-inline-icon` and a gap of `1ch` in Console. The icon reserves two character cells. Icon-and-label buttons already apply this rule.
+
 Use `.desk-split` with `.desk-list`, a labeled `.desk-grip` and `.desk-reader` as siblings. Call `DardaUI.bindSplitPane(container, handle, storageKey)` once. Drag or press the arrow keys to adjust the list width. Double click resets it. On phones the panes stack and the application can choose which pane to display. The example includes the minimum markup. Use `.desk-tabs` for a view switch, `.desk-grid` around data tables and `.desk-command` for a searchable command dialog.
 
 Use a single button at the end of the reader toolbar and call `DardaUI.setReaderFullscreen(button, full)` to update its icon, accessible name and Enter or Esc hint. Keep the button mounted in both layouts. The host controls the layout and handles the shortcuts.

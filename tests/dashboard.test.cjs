@@ -160,6 +160,26 @@ test("Console layout and palette switch independently and survive reload", async
       await style("#recent .panel-stat-section h4","backgroundColor"), header];
     assert.equal(new Set(bands).size, 4, palette);
     assert.ok(!bands.includes("rgba(0, 0, 0, 0)"), palette);
+    const [textContrast, surfaceContrast] = await page.locator("#recent .panel-stat-section h4").evaluate(el => {
+      const canvas = document.createElement("canvas").getContext("2d", {willReadFrequently:true});
+      const luminance = color => {
+        canvas.fillStyle = color;
+        canvas.fillRect(0,0,1,1);
+        const [r,g,b] = Array.from(canvas.getImageData(0,0,1,1).data).slice(0,3).map(value => {
+          const channel = value/255;
+          return channel <= .04045 ? channel/12.92 : ((channel+.055)/1.055)**2.4;
+        });
+        return .2126*r+.7152*g+.0722*b;
+      };
+      const band = getComputedStyle(el);
+      const fill = luminance(band.backgroundColor);
+      return [band.color, getComputedStyle(document.body).backgroundColor].map(color => {
+        const other = luminance(color);
+        return (Math.max(other,fill)+.05)/(Math.min(other,fill)+.05);
+      });
+    });
+    assert.ok(textContrast >= 4.5, `${palette} subsection text contrast ${textContrast}`);
+    assert.ok(surfaceContrast >= 1.6, `${palette} subsection surface contrast ${surfaceContrast}`);
     assert.notEqual(await style(".desk-grid th","color"), header);
     assert.notEqual(await style(".desk-row[aria-current]","backgroundColor"), await style("body","backgroundColor"));
   }
@@ -208,20 +228,31 @@ test("Console measures text, navigation, and split panes in character cells", as
         return [style.fontFamily,style.fontSize,style.lineHeight,parseFloat(style.letterSpacing) || 0];
       });
       const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const iconButton = box("#inspect-index-job");
+      const icon = box("#inspect-index-job svg");
+      const label = box("#inspect-index-job .icon-label-button-label");
       return {sizes, family:root.fontFamily, size:root.fontSize, line:parseFloat(root.lineHeight), cell,
         navHeight:box("#sections a").height, navStride:box("#sections a+a").y-box("#sections a").y,
         tabHeight:box("th button.table-sort").height, sidebar:box(".sidebar").width,
-        listWidth:box(".desk-list").width};
+        listWidth:box(".desk-list").width, iconWidth:icon.width,
+        labelInset:label.x-iconButton.x, iconCenterError:icon.x-iconButton.x+(icon.width-iconButton.width)/2,
+        iconButtonHeight:iconButton.height, iconButtonWidth:iconButton.width};
     });
     assert.deepEqual(grid.sizes, grid.sizes.map(() => [grid.family,grid.size,grid.line+"px",0]));
     const hitHeight = grid.line * (width > 780 ? 1 : 2);
     assert.equal(grid.navHeight,hitHeight);
     assert.equal(grid.tabHeight,hitHeight);
     assert.equal(grid.navStride,width > 780 ? hitHeight : 0);
+    assert.ok(Math.abs(grid.iconWidth-2*grid.cell)<.25);
+    assert.equal(grid.iconButtonHeight,hitHeight);
     if (width > 780) {
+      assert.ok(Math.abs(grid.labelInset-4*grid.cell)<.25);
       for (const span of [grid.sidebar,grid.listWidth]) {
         assert.ok(Math.abs(span - Math.round(span/grid.cell)*grid.cell) < .25, `off-grid width ${span}`);
       }
+    } else {
+      assert.equal(grid.iconButtonWidth,hitHeight);
+      assert.ok(Math.abs(grid.iconCenterError)<.25);
     }
   }
 });
