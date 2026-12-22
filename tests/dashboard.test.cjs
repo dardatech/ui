@@ -405,6 +405,16 @@ test("column sort is keyboard accessible, stable, and reversible on desktop and 
   assert.equal(await page.locator(".desk-row strong").evaluate(node => getComputedStyle(node).fontWeight), "400");
   for (const width of [1120, 390]) {
     await page.setViewportSize({width,height:820});
+    const offsets = await page.locator(".desk-grid table").evaluate(table => {
+      const textLeft = node => {
+        const range = document.createRange();
+        range.selectNodeContents(node.firstChild);
+        return range.getBoundingClientRect().left;
+      };
+      return [...table.tHead.rows[0].cells].map((cell,index) =>
+        textLeft(table.tBodies[0].rows[0].cells[index])-textLeft(cell.querySelector("button")));
+    });
+    assert.ok(offsets.every(offset => Math.abs(offset) <= 1),JSON.stringify(offsets));
     await header.getByRole("button").press("Enter");
     assert.equal(await header.getAttribute("aria-sort"), "descending");
     assert.match(await first.textContent(), /Index refresh/);

@@ -70,3 +70,5 @@ Place a `.desk-undo` group in the reader's `.desk-bar`. Its first button undoes 
 Use `data-seen="true"` on a `.desk-row` to give a previously opened title regular weight.
 
 Call `DardaUI.bindTableSort(table, options)` on a populated table with one header row and body. Plain text column headers cycle through descending, ascending and the original order. Headers containing controls are left alone. The function returns a reset callback. Set `multiple: true` for Shift-click sorting. Save the `[name, direction]` pairs from `onChange(order)` and pass them back as `order` on refresh. The default comparison uses `data-sort-value`, a timestamp or the cell text. Use `value(row, name, index)` for numeric and domain-specific keys. Pass `rows` and `render(sorted)` to order a full dataset before paging.
+
+Set `data-align-labels` on a sortable `.desk-grid` to align plain values and leading text buttons with the header labels. Use `.table-cell-actions` on a cell with several buttons and `.table-compact-column` on the `col` for a narrow count or status column.
