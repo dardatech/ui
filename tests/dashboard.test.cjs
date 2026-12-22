@@ -129,8 +129,12 @@ test("saved Terminal preferences move to the Solarized dark palette", async t =>
   assert.equal(await page.evaluate(() => localStorage.getItem("service-console-demo-appearance")), "solarized");
   assert.equal(await page.locator("html").getAttribute("data-terminal-palette"), "solarized");
   for (const surface of ["body", ".sidebar", "#recent", "#job-keyword"]) {
-    assert.equal(await page.locator(surface).evaluate(el => getComputedStyle(el).backgroundColor), "rgb(0, 43, 54)");
+    assert.equal(await page.locator(surface).evaluate(el => getComputedStyle(el).backgroundColor), "rgb(0, 33, 43)");
   }
+  assert.equal(await page.locator(".page-heading h1").evaluate(el => getComputedStyle(el).color), "rgb(88, 184, 242)");
+  assert.equal(await page.locator("#inspect").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(72, 186, 172)");
+  assert.equal(await page.locator(".metric-card[data-tone=warn]").evaluate(el => getComputedStyle(el).borderTopColor),
+    "rgb(224, 183, 68)");
 });
 
 test("compact shell gives the workspace more room and keeps quiet navigation usable", async t => {
