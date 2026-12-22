@@ -455,3 +455,19 @@ test("view scroll follows a stable row across redraws and sticky header changes"
   assert.equal(result.offset, result.expected);
   assert.equal(result.fallback, result.saved);
 });
+
+test("shortcut capture preserves modifiers and Tab navigation", async t => {
+  const page = await demo(t);
+  const field = page.getByRole("textbox", {name:"Next item"});
+  await field.press("Shift+ArrowUp");
+  assert.equal(await field.inputValue(),"Shift+Up");
+  await field.press("Control+Shift+g");
+  assert.equal(await field.inputValue(),"Control+Shift+g");
+  await field.press("Space");
+  assert.equal(await field.inputValue(),"Space");
+  await field.press("Tab");
+  const clear = page.getByRole("button", {name:"Clear Next item"});
+  assert.ok(await clear.evaluate(el => el === document.activeElement));
+  await clear.click();
+  assert.equal(await field.inputValue(),"");
+});

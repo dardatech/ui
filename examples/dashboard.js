@@ -45,3 +45,13 @@ inbox.addEventListener("keydown", event => {
   }
 });
 focusReader(false);
+
+const nextShortcut = document.querySelector("#next-shortcut");
+nextShortcut.addEventListener("keydown", event => {
+  const key = DardaUI.shortcutFromEvent(event);
+  if (key) {
+    event.preventDefault();
+    nextShortcut.value = key.replace("Arrow", "");
+  }
+});
+document.querySelector("#clear-next-shortcut").onclick = () => { nextShortcut.value = ""; };
