@@ -71,4 +71,8 @@ Use `data-seen="true"` on a `.desk-row` to give a previously opened title regula
 
 Call `DardaUI.bindTableSort(table, options)` on a populated table with one header row and body. Plain text column headers cycle through descending, ascending and the original order. Headers containing controls are left alone. The function returns a reset callback. Set `multiple: true` for Shift-click sorting. Save the `[name, direction]` pairs from `onChange(order)` and pass them back as `order` on refresh. The default comparison uses `data-sort-value`, a timestamp or the cell text. Use `value(row, name, index)` for numeric and domain-specific keys. Pass `rows` and `render(sorted)` to order a full dataset before paging.
 
-Set `data-align-labels` on a sortable `.desk-grid` to align plain values and leading text buttons with the header labels. Use `.table-cell-actions` on a cell with several buttons and `.table-compact-column` on the `col` for a narrow count or status column.
+Sortable tables align values, status badges and leading text buttons with the header labels. Use `.table-cell-actions` on a cell with several buttons and `.table-compact-column` on the `col` for a narrow count or status column.
+
+Wrap a tab list and its refresh action in `.section-navigation` for sticky navigation. Place `.section-controls` inside `.section-tools` with a `.section-filter` group and optional `.section-actions`. Keep result counts in a following `.section-summary`.
+
+For a `.tree-table`, call `DardaUI.renderTableTree(tbody, rows, {path, matches, render})` from the sort renderer. Supply complete rows with unique slash-separated paths including their parents. The `path(row)` accessor returns the full path. An optional `matches` set selects visible rows and keeps their ancestors as context. The callback `render(tr, label, row, leaf)` fills the first cell's label and adds the remaining cells. Sorting orders siblings within each branch.

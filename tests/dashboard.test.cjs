@@ -427,6 +427,37 @@ test("column sort is keyboard accessible, stable, and reversible on desktop and 
   }
 });
 
+test("sortable tree tables retain branches when sorted and filtered", async t => {
+  const page = await demo(t);
+  const table = page.locator("#job-groups");
+  const labels = table.locator(".tree-label");
+  for (const width of [1120,390]) {
+    await page.setViewportSize({width,height:820});
+    assert.deepEqual(await labels.allTextContents(), ["daily","export","index","refresh"]);
+    const offsets = await table.evaluate(grid => {
+      const left = el => {
+        const range = document.createRange();
+        range.selectNodeContents(el.firstChild);
+        return range.getBoundingClientRect().left;
+      };
+      const root = grid.tBodies[0].rows[0];
+      return [...grid.tHead.rows[0].cells].map((th,i) =>
+        left(root.cells[i].querySelector(".tree-label") || root.cells[i])-left(th.querySelector("button")));
+    });
+    assert.ok(offsets.every(offset => Math.abs(offset) <= 1), JSON.stringify(offsets));
+    await table.getByRole("button",{name:"Jobs",exact:true}).click();
+    assert.deepEqual(await labels.allTextContents(), ["daily","index","refresh","export"]);
+    assert.equal(await table.locator("tbody tr").nth(2).locator(".continues").count(),1);
+    await page.locator("#group-filter").fill("refresh");
+    assert.deepEqual(await labels.allTextContents(), ["daily","index","refresh"]);
+    assert.equal(await table.locator(".tree-context").count(),2);
+    assert.equal(await table.locator(".tree-guide.ends").count(),2);
+    await page.locator("#group-filter").fill("");
+    await table.getByRole("button",{name:"Jobs",exact:true}).click();
+    await table.getByRole("button",{name:"Jobs",exact:true}).click();
+  }
+});
+
 test("settings textareas fit prefilled and edited content and restore empty rows", async t => {
   const page = await demo(t);
   await page.getByRole("button", {name:"Inspect worker"}).click();

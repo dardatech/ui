@@ -27,6 +27,29 @@ DardaUI.bindSplitPane(document.querySelector("#inbox"), document.querySelector("
 
 DardaUI.bindTableSort(document.querySelector(".table-scroll table"));
 
+const groups = document.querySelector("#job-groups");
+const groupFilter = document.querySelector("#group-filter");
+const jobGroups = [
+  {path:"daily", count:4}, {path:"daily/export", count:1},
+  {path:"daily/index", count:3}, {path:"daily/index/refresh", count:2},
+];
+let sortedGroups = jobGroups;
+function showGroups() {
+  const matches = new Set(jobGroups.filter(group => group.path.includes(groupFilter.value.toLowerCase())));
+  DardaUI.renderTableTree(groups.tBodies[0], sortedGroups, {
+    path: group => group.path, matches,
+    render(row, label, group, leaf) {
+      label.textContent = leaf;
+      row.insertCell().textContent = group.count;
+    },
+  });
+}
+groupFilter.addEventListener("input", showGroups);
+DardaUI.bindTableSort(groups, {
+  rows: jobGroups, value: (group, name) => name === "Jobs" ? group.count : group.path,
+  render(rows) { sortedGroups = rows; showGroups(); },
+});
+
 const readerToggle = document.querySelector("#reader-fullscreen");
 const inbox = document.querySelector("#inbox");
 const readerProgress = DardaUI.createMeter(inbox.querySelector(".reader-task-header"), "Export in progress", 0, null);

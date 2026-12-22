@@ -60,7 +60,7 @@
             <li data-tone="good"><span aria-hidden="true">✓</span><strong>Sources checked</strong></li>
             <li data-tone="info" aria-current="step"><span aria-hidden="true">●</span><strong>Retrieving new documents</strong></li>
           </ol>
-          <div class="table-scroll desk-grid" data-align-labels tabindex="0" role="region" aria-labelledby="recent-jobs-title">
+          <div class="table-scroll desk-grid" tabindex="0" role="region" aria-labelledby="recent-jobs-title">
             <table>
               <colgroup><col><col class="table-compact-column"></colgroup>
               <thead><tr><th>Job</th><th>Status</th></tr></thead>
@@ -97,6 +97,22 @@
               <button type="button" id="reader-fullscreen" class="quiet"></button>
             </div>
             <div class="desk-paper">All records exported.</div>
+          </div>
+        </section>
+        <section class="card" aria-labelledby="groups-title">
+          <h3 id="groups-title">Job groups</h3>
+          <div class="section-tools">
+            <div class="section-controls">
+              <div class="section-filter">
+                <input type="search" id="group-filter" aria-label="Filter groups" placeholder="Filter groups…">
+              </div>
+            </div>
+          </div>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="groups-title">
+            <table class="tree-table" id="job-groups">
+              <thead><tr><th>Group</th><th>Jobs</th></tr></thead>
+              <tbody></tbody>
+            </table>
           </div>
         </section>
         <section class="card shortcut-settings-card" aria-labelledby="shortcut-title">
