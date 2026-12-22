@@ -385,3 +385,27 @@ test("column sort is keyboard accessible, stable, and reversible on desktop and 
     assert.match(await first.textContent(), /Daily export/);
   }
 });
+
+test("settings textareas fit prefilled and edited content and restore empty rows", async t => {
+  const page = await demo(t);
+  await page.getByRole("button", {name:"Inspect worker"}).click();
+  await page.evaluate(() => document.fonts.ready);
+  const field = page.getByRole("textbox", {name:"Run notes"});
+  const dimensions = () => field.evaluate(el => ({height:el.clientHeight, content:el.scrollHeight,
+    sizing:getComputedStyle(el).fieldSizing}));
+  assert.equal((await dimensions()).sizing, "content");
+  const text = (await field.inputValue()).repeat(3);
+  await field.fill(text);
+  const desktop = await dimensions();
+  assert.ok(desktop.content <= desktop.height + 1);
+  await page.setViewportSize({width:390,height:800});
+  const phone = await dimensions();
+  assert.ok(phone.height > desktop.height && phone.content <= phone.height + 1);
+  await field.fill("");
+  const empty = await dimensions();
+  assert.equal(empty.sizing, "fixed");
+  await field.evaluate(el => el.classList.remove("fit-textarea"));
+  assert.equal((await dimensions()).height, empty.height);
+  await field.evaluate(el => {DardaUI.fitTextarea(el);el.value = "First line\nSecond line";});
+  assert.equal((await dimensions()).sizing, "content");
+});
