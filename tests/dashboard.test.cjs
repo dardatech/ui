@@ -409,3 +409,27 @@ test("settings textareas fit prefilled and edited content and restore empty rows
   await field.evaluate(el => {DardaUI.fitTextarea(el);el.value = "First line\nSecond line";});
   assert.equal((await dimensions()).sizing, "content");
 });
+
+test("view scroll follows a stable row across redraws and sticky header changes", async t => {
+  const page = await demo(t);
+  const result = await page.evaluate(() => {
+    const root = document.body.appendChild(document.createElement("section"));
+    const above = root.appendChild(document.createElement("div"));
+    const row = root.appendChild(document.createElement("div"));
+    above.style.height = "400px";
+    row.id = "current-row";
+    row.style.height = "2000px";
+    window.scrollTo({top:window.scrollY + row.getBoundingClientRect().top + 50, behavior:"instant"});
+    const position = DardaUI.captureViewScroll(root, {selector:"[id]", key:el=>"#"+el.id, inset:24});
+    const replacement = row.cloneNode();
+    row.replaceWith(replacement);
+    above.style.height = "650px";
+    DardaUI.restoreViewScroll(root, position, 48);
+    const offset = replacement.getBoundingClientRect().top - 48;
+    replacement.removeAttribute("id");
+    DardaUI.restoreViewScroll(root, position, 48);
+    return {offset, expected:position.anchors[0].offset, fallback:window.scrollY, saved:position.y};
+  });
+  assert.equal(result.offset, result.expected);
+  assert.equal(result.fallback, result.saved);
+});

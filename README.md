@@ -43,6 +43,7 @@ For a versioned snapshot, one way to export the files is `git archive --format=t
 - `openDialog(dialog)` opens a native modal with a close button and backdrop dismissal. Give the dialog an accessible title using `aria-labelledby` or `aria-label`. A direct child `button.dialog-close` supplies a custom close control. A `cancel` listener can prevent dismissal via that button, Escape, or the backdrop. `closeDialogs(scope?)` closes open dialogs during teardown.
 - `createMeter(parent, label, value, max, display?)` returns a progress row. `updateMeter(row, value, max, display?)` updates it. Supply `null` when the total is unknown. The progress element carries the accessible name and value.
 - `fitTextarea(textarea)` applies the expanding textarea markup to a field created in JavaScript and preserves its placeholder when present. It works for both prefilled values and user input.
+- `captureViewScroll(root, {selector, key, inset})` captures the window scroll position relative to visible, stable rows under `root`. `key(element)` returns a unique selector for each row, and `inset` is the height covered by sticky controls. After rendering the route, call `restoreViewScroll(root, position, inset)` to return to the same row or use the saved window offset if the row is gone. Keep route identities and saved positions in the service.
 
 ## Development
 
