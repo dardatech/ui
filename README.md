@@ -73,6 +73,8 @@ Call `DardaUI.bindTableSort(table, options)` on a populated table with one heade
 
 Sortable tables align values, status badges and leading text buttons with the header labels. Use `.table-cell-actions` on a cell with several buttons and `.table-compact-column` on the `col` for a narrow count or status column.
 
-Wrap a tab list and its refresh action in `.section-navigation` for sticky navigation. Place `.section-controls` inside `.section-tools` with a `.section-filter` group and optional `.section-actions`. Keep result counts in a following `.section-summary`.
+Wrap a `.dashboard-tabs[role=tablist]` and its refresh action in `.section-navigation` for sticky navigation. Call `DardaUI.bindTabVisibility(tabList)` once to keep the selected tab in view on resize. Call the returned function after changing `aria-selected`. An optional `.muted` timestamp hides on narrow screens. Set `data-stale="true"` on it to show a warning at every width.
+
+Place `.section-controls` inside `.section-tools` with a `.section-filter` group and optional `.section-actions`. Keep result counts in a following `.section-summary`.
 
 For a `.tree-table`, call `DardaUI.renderTableTree(tbody, rows, {path, matches, render})` from the sort renderer. Supply complete rows with unique slash-separated paths including their parents. The `path(row)` accessor returns the full path. An optional `matches` set selects visible rows and keeps their ancestors as context. The callback `render(tr, label, row, leaf)` fills the first cell's label and adds the remaining cells. Sorting orders siblings within each branch.

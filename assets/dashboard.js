@@ -93,6 +93,20 @@
     });
   }
 
+  // Only move the tab strip. scrollIntoView would also move the document.
+  function bindTabVisibility(tabs) {
+    function revealSelected() {
+      if (tabs.scrollWidth <= tabs.clientWidth) return;
+      const selected = tabs.querySelector('[role="tab"][aria-selected="true"]');
+      if (!selected) return;
+      const strip = tabs.getBoundingClientRect(), tab = selected.getBoundingClientRect();
+      if (tab.left < strip.left || tab.right > strip.right)
+        tabs.scrollLeft += (tab.left + tab.right - strip.left - strip.right) / 2;
+    }
+    new ResizeObserver(revealSelected).observe(tabs);
+    return revealSelected;
+  }
+
   function bindDisclosure(button, panel) {
     function setExpanded(expanded) {
       if (!expanded && panel.contains(panel.ownerDocument.activeElement)) button.focus({preventScroll:true});
@@ -469,5 +483,5 @@
     window.scrollTo({top, behavior:"instant"});
   }
 
-  window.DardaUI = Object.freeze({bindTableSort, renderTableTree, bindSplitPane, setReaderFullscreen, mountAppearance, bindSectionPicker, bindDisclosure, bindSearchSuggestions, openDialog, closeDialogs, createMeter, updateMeter, fitTextarea, shortcutFromEvent, captureViewScroll, restoreViewScroll});
+  window.DardaUI = Object.freeze({bindTableSort, renderTableTree, bindSplitPane, setReaderFullscreen, mountAppearance, bindSectionPicker, bindTabVisibility, bindDisclosure, bindSearchSuggestions, openDialog, closeDialogs, createMeter, updateMeter, fitTextarea, shortcutFromEvent, captureViewScroll, restoreViewScroll});
 })();

@@ -427,6 +427,39 @@ test("column sort is keyboard accessible, stable, and reversible on desktop and 
   }
 });
 
+test("section tabs reveal the selection after a resize without scrolling the page", async t => {
+  const page = await demo(t);
+  await page.evaluate(() => {
+    const bar = document.createElement("div");
+    bar.className = "section-navigation";
+    bar.innerHTML = '<div class="dashboard-tabs" role="tablist"></div><span class="muted">Updated</span><button>Refresh</button>';
+    const tabs = bar.firstChild;
+    for (const name of ["Dashboard", "Recent jobs", "Job groups", "Job history", "Settings"]) {
+      const tab = document.createElement("button");
+      tab.role = "tab";
+      tab.textContent = name;
+      tab.ariaSelected = String(name === "Settings");
+      tabs.append(tab);
+    }
+    document.getElementById("workspace").prepend(bar);
+    window.revealTab = DardaUI.bindTabVisibility(tabs);
+  });
+  await page.setViewportSize({width:320,height:680});
+  const bar = page.locator(".section-navigation");
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await bar.locator(".muted").isVisible(), false);
+  await bar.locator(".muted").evaluate(el => { el.dataset.stale = "true"; });
+  assert.equal(await bar.locator(".muted").isVisible(), true);
+  const offsets = await bar.locator(".dashboard-tabs").evaluate(tabs => {
+    const right = tabs.getBoundingClientRect().right - tabs.lastChild.getBoundingClientRect().right;
+    tabs.lastChild.ariaSelected = "false";
+    tabs.firstChild.ariaSelected = "true";
+    window.revealTab();
+    return [right, tabs.scrollLeft, window.scrollY];
+  });
+  assert.ok(offsets[0] >= -1 && offsets[1] === 0 && offsets[2] === 0, JSON.stringify(offsets));
+});
+
 test("sortable tree tables retain branches when sorted and filtered", async t => {
   const page = await demo(t);
   const table = page.locator("#job-groups");
