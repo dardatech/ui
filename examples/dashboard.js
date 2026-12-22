@@ -29,6 +29,8 @@ DardaUI.bindTableSort(document.querySelector(".table-scroll table"));
 
 const readerToggle = document.querySelector("#reader-fullscreen");
 const inbox = document.querySelector("#inbox");
+const readerProgress = DardaUI.createMeter(inbox.querySelector(".reader-task-header"), "Export in progress", 0, null);
+readerProgress.classList.add("meter-strip");
 function focusReader(full) {
   inbox.querySelector(".desk-list").hidden = inbox.querySelector(".desk-grip").hidden = full;
   inbox.querySelector(".desk-reader").style.gridColumn = full ? "1 / -1" : "";

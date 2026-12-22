@@ -367,6 +367,28 @@ test("undo count stays compact without moving the reader", async t => {
   }
 });
 
+test("reader task progress stays inside the header without moving the document", async t => {
+  const page = await demo(t);
+  const progress = page.getByRole("progressbar", {name:"Export in progress"});
+  const strip = page.locator(".meter-strip");
+  const header = page.locator(".reader-task-header");
+  const paper = page.locator(".desk-paper");
+  for (const width of [1120, 360]) {
+    await page.setViewportSize({width,height:800});
+    await strip.evaluate(el => {el.hidden=true;});
+    const before = await paper.boundingBox();
+    await strip.evaluate(el => {el.hidden=false;DardaUI.updateMeter(el,0,null);});
+    await progress.waitFor();
+    assert.equal(await progress.getAttribute("value"),null);
+    assert.deepEqual(await paper.boundingBox(),before);
+    const box = await strip.boundingBox(),bar = await header.boundingBox();
+    assert.ok(box.height<=4 && Math.abs(box.y+box.height-(bar.y+bar.height))<=1);
+    await strip.evaluate(el => DardaUI.updateMeter(el,2,4));
+    assert.equal(await progress.getAttribute("value"),"2");
+    assert.equal(await progress.getAttribute("max"),"4");
+  }
+});
+
 test("column sort is keyboard accessible, stable, and reversible on desktop and phone", async t => {
   const page = await demo(t);
   const header = page.getByRole("columnheader", {name:"Job", exact:true});
