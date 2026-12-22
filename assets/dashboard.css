@@ -798,6 +798,7 @@ kbd.shortcut-hint[data-key]::after{content:attr(data-key);text-transform:upperca
   & :is(details>summary,.disclosure-trigger){min-height:var(--console-control);padding:0 1ch;border:0;gap:1ch}
   & .state-pill{padding:0 1ch;border:0;margin:0}
   & kbd{background:var(--accent);color:var(--accent-ink);border:0;opacity:1;padding:0}
+  & .shortcut-actions button>.shortcut-hint{margin-inline-start:1ch}
 
   & :is(.desk-grid,.table-scroll) thead th{
     background:var(--console-table);color:var(--bg);border-color:var(--console-table);letter-spacing:0;
