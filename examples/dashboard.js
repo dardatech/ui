@@ -1,5 +1,6 @@
 DardaUI.mountAppearance({
   themeSelect: document.querySelector("#appearance"),
+  layoutSelect: document.querySelector("#layout"),
   readingSelect: document.querySelector("#reading-font"),
   readingPanel: document.querySelector("#appearance-options"),
   storagePrefix: "service-console-demo",

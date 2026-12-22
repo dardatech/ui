@@ -44,10 +44,9 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   const root = page.locator("html");
   const wordmark = page.locator(".brand-wordmark");
   await appearance.waitFor();
-  assert.equal(await appearance.locator("option").count(), 11);
-  assert.equal(await appearance.locator(":scope > option").count(), 11);
-  const terminalThemes = ["solarized","tokyo-night","everforest","rose-pine-moon","solitude","hackerman","ethereal","bloomberg"];
-  assert.equal(await appearance.locator('option[value="terminal"]').count(), 0);
+  const terminalThemes = ["solarized","tokyo-night","everforest","rose-pine-moon","solitude","hackerman","ethereal","bloomberg","terminal"];
+  assert.equal(await appearance.locator(":scope > option").count(), 3 + terminalThemes.length);
+  assert.equal(await appearance.locator('option[value="terminal"]').textContent(), "Terminal");
   assert.equal(await appearance.locator('option[value="solarized"]').textContent(), "Solarized");
   const fontSizes = () => page.evaluate(() => Object.fromEntries([
     "body", ".page-heading h1", ".page-heading .muted", ".panel-heading h3", ".nav-group", ".dashboard-nav a",
@@ -120,13 +119,48 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   await page.locator(".topbar #appearance").waitFor();
 });
 
-test("saved Terminal preferences move to the Solarized dark palette", async t => {
+test("Console layout and palette switch independently and survive reload", async t => {
   const page = await demo(t);
-  await page.evaluate(() => localStorage.setItem("service-console-demo-appearance", "terminal"));
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.locator("html").evaluate(el => el.classList.add("workbench"));
+  const layout = page.getByRole("combobox", {name:"Layout", exact:true});
+  const theme = page.getByRole("combobox", {name:"Appearance", exact:true});
+  const style = (selector, key) => page.locator(selector).first().evaluate((el, k) => getComputedStyle(el)[k], key);
+  assert.equal(await layout.inputValue(), "standard");
+  await theme.selectOption({label:"Terminal"});
+  assert.notEqual(await style(".card","borderTopLeftRadius"), "0px");
+  const originalRow = await page.locator("#sections a").first().boundingBox();
+  await layout.selectOption("console");
+  assert.equal(await style(".card","borderTopLeftRadius"), "0px");
+  assert.ok((await page.locator("#sections a").first().boundingBox()).height < originalRow.height);
+  assert.equal(await style("body","backgroundColor"), "rgb(26, 27, 38)");
+  assert.equal(await style(".desk-grid th","backgroundColor"), "rgb(146, 206, 89)");
+  assert.equal(await style(".desk-row[aria-current]","backgroundColor"), "rgb(91, 210, 250)");
+  assert.equal(await style(".desk-row[aria-current] strong","color"), "rgb(26, 27, 38)");
+  assert.match(await style(".meter-track","maskImage"), /repeating-linear-gradient/);
+  await page.locator("#worker-progress .meter").evaluate(el => DardaUI.updateMeter(el,0,null));
+  assert.equal(await style("#worker-progress .meter-fill","animationName"), "none");
+  for (const palette of ["tokyo-night", "light"]) {
+    await theme.selectOption(palette);
+    assert.equal(await layout.inputValue(), "console");
+    assert.equal(await style(".card","borderTopLeftRadius"), "0px");
+    assert.notEqual(await style(".desk-grid th","backgroundColor"), "rgb(146, 206, 89)");
+  }
   await page.reload();
-  const appearance = page.getByRole("combobox", {name:"Appearance",exact:true});
-  assert.equal(await appearance.inputValue(), "solarized");
-  assert.equal(await page.evaluate(() => localStorage.getItem("service-console-demo-appearance")), "solarized");
+  assert.equal(await layout.inputValue(), "console");
+  assert.equal(await theme.inputValue(), "light");
+  await page.setViewportSize({width:360,height:780});
+  await page.getByRole("button", {name:"All sections"}).click();
+  assert.ok((await page.locator("#sections a").first().boundingBox()).height >= 44);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await layout.selectOption("standard");
+  assert.equal(await theme.inputValue(), "light");
+  assert.notEqual(await style(".card","borderTopLeftRadius"), "0px");
+});
+
+test("Solarized dark palette surfaces and accents", async t => {
+  const page = await demo(t);
+  await page.getByRole("combobox", {name:"Appearance",exact:true}).selectOption("solarized");
   assert.equal(await page.locator("html").getAttribute("data-terminal-palette"), "solarized");
   for (const surface of ["body", ".sidebar", "#recent", "#job-keyword"]) {
     assert.equal(await page.locator(surface).evaluate(el => getComputedStyle(el).backgroundColor), "rgb(0, 33, 43)");
