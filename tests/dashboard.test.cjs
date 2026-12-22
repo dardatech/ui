@@ -141,16 +141,40 @@ test("Console layout and palette switch independently and survive reload", async
   assert.match(await style(".meter-track","maskImage"), /repeating-linear-gradient/);
   await page.locator("#worker-progress .meter").evaluate(el => DardaUI.updateMeter(el,0,null));
   assert.equal(await style("#worker-progress .meter-fill","animationName"), "none");
+  await page.locator("#recent").evaluate(panel => {
+    const stats = document.createElement("section");
+    stats.className = "panel-stat-section";
+    stats.append(document.createElement("h4"));
+    stats.firstChild.textContent = "Throughput";
+    panel.append(stats);
+  });
   for (const palette of await theme.locator("option").evaluateAll(opts => opts.map(o => o.value))) {
     await theme.selectOption(palette);
     assert.equal(await layout.inputValue(), "console");
     assert.equal(await style(".card","borderTopLeftRadius"), "0px");
     const header = await style(".desk-grid th","backgroundColor");
     assert.equal(await style(".desk-grid th:nth-child(2)","backgroundColor"), header);
-    assert.equal(await style("#recent-jobs-title","backgroundColor"), header);
+    const section = await style("#recent .panel-heading","backgroundColor");
+    assert.equal(await style("#groups-title","backgroundColor"), section);
+    const bands = [await style(".page-heading","backgroundColor"), section,
+      await style("#recent .panel-stat-section h4","backgroundColor"), header];
+    assert.equal(new Set(bands).size, 4, palette);
+    assert.ok(!bands.includes("rgba(0, 0, 0, 0)"), palette);
     assert.notEqual(await style(".desk-grid th","color"), header);
     assert.notEqual(await style(".desk-row[aria-current]","backgroundColor"), await style("body","backgroundColor"));
   }
+  const checkBands = async () => {
+    const panel = await page.locator("#recent").boundingBox();
+    for (const selector of [".panel-heading", ".panel-stat-section h4"]) {
+      const band = await page.locator("#recent "+selector).boundingBox();
+      assert.equal(band.x,panel.x);
+      assert.equal(band.width,panel.width);
+    }
+  };
+  await checkBands();
+  await page.setViewportSize({width:390,height:780});
+  await checkBands();
+  await page.setViewportSize({width:1120,height:860});
   await theme.selectOption("light");
   await page.reload();
   assert.equal(await layout.inputValue(), "console");
