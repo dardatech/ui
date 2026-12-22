@@ -259,6 +259,7 @@ test("Console measures text, navigation, and split panes in character cells", as
 
 test("Solarized dark palette surfaces and accents", async t => {
   const page = await demo(t);
+  await page.emulateMedia({reducedMotion:"reduce"});
   await page.getByRole("combobox", {name:"Appearance",exact:true}).selectOption("solarized");
   assert.equal(await page.locator("html").getAttribute("data-terminal-palette"), "solarized");
   for (const surface of ["body", ".sidebar", "#recent", "#job-keyword"]) {
