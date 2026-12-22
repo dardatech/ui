@@ -33,7 +33,7 @@
         <div class="workspace-controls"><label class="theme-label">Appearance <select id="appearance" aria-label="Appearance"></select></label></div>
       </header>
       <main class="workspace-content dashboard-page" id="workspace" tabindex="-1">
-        <div class="page-heading"><div><h2>Overview</h2><p class="muted">Job activity for the local worker</p></div><button type="button" class="primary" id="inspect">Inspect worker</button></div>
+        <div class="page-heading"><div><h1>Overview</h1><p class="muted">Job activity for the local worker</p></div><button type="button" class="primary" id="inspect">Inspect worker</button></div>
         <div class="metric-grid">
           <section class="metric-card" data-tone="good"><p class="metric-label">Completed</p><strong class="metric-value">42</strong><p class="muted">Today</p></section>
           <section class="metric-card" data-tone="warn"><p class="metric-label">Queued</p><strong class="metric-value">8</strong><p class="muted">Awaiting capacity</p></section>
@@ -74,7 +74,7 @@
           <details class="disclosure"><summary>Worker notes</summary><div class="rendered-markdown" id="example-prose"><p>The worker refreshes the index in batches of eight. Jobs already queued can continue during an export.</p></div></details>
         </section>
         <section class="card" id="appearance-options" hidden>
-          <h3>Terminal appearance</h3>
+          <div class="panel-heading"><h2>Terminal appearance</h2></div>
           <label>Reading font <select id="reading-font" aria-label="Reading font" aria-describedby="reading-help"></select></label>
           <p class="muted" id="reading-help">Applies to long text. <span data-bloomberg-font-help>Uses IBM Plex Sans if Bloomberg Prop Unicode N is unavailable on this device.</span></p>
         </section>

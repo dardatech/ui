@@ -48,7 +48,7 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   assert.equal(await appearance.locator(":scope > option").count(), 11);
   const terminalThemes = ["terminal","tokyo-night","everforest","rose-pine-moon","solitude","hackerman","ethereal","bloomberg"];
   const fontSizes = () => page.evaluate(() => Object.fromEntries([
-    "body", ".page-heading h2", ".page-heading .muted", ".panel-heading h3", ".nav-group", ".dashboard-nav a",
+    "body", ".page-heading h1", ".page-heading .muted", ".panel-heading h3", ".nav-group", ".dashboard-nav a",
     "#inspect", "#job-keyword", "#job-filters select", ".metric-label", ".table-scroll th", "#example-prose",
   ].map(selector => [selector, getComputedStyle(document.querySelector(selector)).fontSize])));
   await appearance.selectOption("light");
@@ -67,7 +67,7 @@ test("shared theme choices, fonts, persistence, and mobile shell", async t => {
     assert.match(await wordmark.evaluate(wordmarkFont), /^"IBM Plex Mono"/);
   }
   await appearance.selectOption("hackerman");
-  const pageTitle = page.locator(".page-heading h2");
+  const pageTitle = page.locator(".page-heading h1");
   assert.equal(await pageTitle.evaluate(el => getComputedStyle(el).color), "rgb(133, 225, 251)");
   assert.equal(await pageTitle.evaluate(el => getComputedStyle(el).textTransform), "none");
   assert.equal(await page.locator(".nav-group").first().evaluate(el => getComputedStyle(el).textTransform), "uppercase");
@@ -321,6 +321,15 @@ test("workbench default and keyboard-resizable split", async t => {
     DardaUI.mountAppearance({themeSelect:document.createElement("select"),storagePrefix:"desk",defaultTheme:"hackerman"});
   });
   assert.equal(await page.locator("html").getAttribute("data-terminal-palette"), "hackerman");
+  const title = page.getByRole("heading", {name:"Overview", level:1});
+  assert.match(await title.evaluate(el => getComputedStyle(el).fontFamily), /IBM Plex Sans/);
+  assert.equal(await page.locator("#appearance-options .panel-heading h2")
+    .evaluate(el => getComputedStyle(el).fontSize),
+    await page.getByRole("heading", {name:"Recent jobs", level:3}).evaluate(el => getComputedStyle(el).fontSize));
+  await page.setViewportSize({width:390,height:750});
+  await page.getByRole("button", {name:"All sections"}).click();
+  assert.ok(await page.getByRole("link", {name:"Recent jobs"}).evaluate(el => el.offsetHeight >= 44));
+  await page.setViewportSize({width:1120,height:860});
   const grip = page.getByRole("separator",{name:"List width"});
   await grip.press("ArrowRight");
   assert.equal(await grip.getAttribute("aria-valuenow"),"43");

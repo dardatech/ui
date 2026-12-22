@@ -32,6 +32,8 @@ For a versioned snapshot, one way to export the files is `git archive --format=t
 
 `ui.css` owns the base tokens, form controls and focus states. `dashboard.css` adds typography, palettes, and dashboard components. It applies dashboard typography to the document root, so load it on dashboard pages. Service-specific extensions should use their own classes and the shared properties such as `--surface`, `--text`, `--muted`, `--accent`, `--border`, `--radius`, and `--dashboard-meta-size`.
 
+Server-rendered pages can use an `h1` in `.page-heading` and an `h2` directly in `.panel-heading`. Add `.workbench` to the root to opt into the compact dashboard typography. Use `.form-wide` on a direct child of `.form-grid` to span the grid.
+
 ## Browser API
 
 `dashboard.js` exports `window.DardaUI`. Call these from the service’s deferred script once the markup is present.
