@@ -724,3 +724,27 @@ test("a visual shortcut leaves the action label and its text unchanged", async t
   assert.equal(await action.getAttribute("aria-keyshortcuts"),"u");
   assert.equal(await hint.evaluate(el => getComputedStyle(el, "::after").content),'"u"');
 });
+
+test("picker preserves saved effort, manual input and exact limit on mobile", async t => {
+  const page = await demo(t);
+  for (const width of [1120, 390]) {
+    await page.setViewportSize({width,height:800});
+    await page.reload();
+    const input = page.locator("#demo-model");
+    await page.waitForSelector("#demo-reasoning option[value=medium]", {state:"attached"});
+    assert.equal(await page.locator("#demo-reasoning").evaluate(s=>s.validity.valid),false);
+    await page.selectOption("#demo-reasoning","high");
+    await page.click("#demo-model-refresh");
+    assert.equal(await page.evaluate(()=>picker.modelSelection("demo")), "codex:sample@high");
+    await input.fill("codex:samp");
+    await input.press("ArrowDown");
+    await input.press("Enter");
+    assert.equal(await input.inputValue(),"codex:sample");
+    await input.fill("other:exact");
+    assert.equal(await page.evaluate(()=>picker.modelSelection("demo")), "other:exact");
+    assert.equal(await page.evaluate(()=>limit.read()),17);
+    await page.evaluate(()=>picker.destroy());
+    await input.press("ArrowDown");
+    assert.equal(await input.getAttribute("aria-expanded"),"false");
+  }
+});
