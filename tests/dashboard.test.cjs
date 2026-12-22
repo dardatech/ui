@@ -259,6 +259,7 @@ test("Console measures text, navigation, and split panes in character cells", as
 
 test("Solarized dark palette surfaces and accents", async t => {
   const page = await demo(t);
+  await page.emulateMedia({reducedMotion:"reduce"});
   await page.getByRole("combobox", {name:"Appearance",exact:true}).selectOption("solarized");
   assert.equal(await page.locator("html").getAttribute("data-terminal-palette"), "solarized");
   for (const surface of ["body", ".sidebar", "#recent", "#job-keyword"]) {
@@ -729,4 +730,28 @@ test("a visual shortcut leaves the action label and its text unchanged", async t
   const mobileAction = page.locator(".desk-undo button").first();
   assert.equal(await mobileAction.locator("kbd").isVisible(),false);
   assert.equal(await mobileAction.getAttribute("aria-keyshortcuts"),"u");
+});
+
+test("picker preserves saved effort, manual input and exact limit on mobile", async t => {
+  const page = await demo(t);
+  for (const width of [1120, 390]) {
+    await page.setViewportSize({width,height:800});
+    await page.reload();
+    const input = page.locator("#demo-model");
+    await page.waitForSelector("#demo-reasoning option[value=medium]", {state:"attached"});
+    assert.equal(await page.locator("#demo-reasoning").evaluate(s=>s.validity.valid),false);
+    await page.selectOption("#demo-reasoning","high");
+    await page.click("#demo-model-refresh");
+    assert.equal(await page.evaluate(()=>picker.modelSelection("demo")), "codex:sample@high");
+    await input.fill("codex:samp");
+    await input.press("ArrowDown");
+    await input.press("Enter");
+    assert.equal(await input.inputValue(),"codex:sample");
+    await input.fill("other:exact");
+    assert.equal(await page.evaluate(()=>picker.modelSelection("demo")), "other:exact");
+    assert.equal(await page.evaluate(()=>limit.read()),17);
+    await page.evaluate(()=>picker.destroy());
+    await input.press("ArrowDown");
+    assert.equal(await input.getAttribute("aria-expanded"),"false");
+  }
 });

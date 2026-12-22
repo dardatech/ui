@@ -79,3 +79,14 @@ nextShortcut.addEventListener("keydown", event => {
   }
 });
 document.querySelector("#clear-next-shortcut").onclick = () => { nextShortcut.value = ""; };
+
+const picker = DardaUI.createModelPickers({
+  load: async () => ({source:"cache", models:[
+    {id:"sample", value:"codex:sample", display_name:"Sample", reasoning_efforts:["low","high"]},
+  ]}),
+});
+picker.initModelPicker("demo");
+picker.setModelSelection("demo","codex:sample@medium");
+picker.loadCodexCatalog();
+const limit = DardaUI.choiceSlider(document.querySelector("#models"), "Daily limit",
+  DardaUI.powersOfTwo(1,100), 17, String);

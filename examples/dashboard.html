@@ -125,6 +125,11 @@
             <button type="button" class="quiet" id="clear-next-shortcut" aria-label="Clear Next item">Clear</button>
           </div></div>
         </section>
+        <section class="card" id="models"><h3>Model settings</h3>
+<div class="model-picker" id="demo-model-picker"><label for="demo-model">Model</label><div class="model-picker-input"><input id="demo-model" required maxlength="256" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="demo-model-options" placeholder="codex or openai:MODEL" aria-describedby="demo-model-catalog-status"><button id="demo-model-browse" type="button" aria-label="Browse Codex models" aria-controls="demo-model-options" aria-expanded="false">▾</button></div><div id="demo-model-options" class="model-options" role="listbox" aria-label="Codex model suggestions" hidden></div></div>
+<label id="demo-reasoning-field" class="model-reasoning" hidden>Reasoning effort <select id="demo-reasoning" aria-describedby="demo-reasoning-hint"><option value="">Default</option></select><span id="demo-reasoning-hint" class="muted"></span></label>
+<div class="model-catalog-help"><button id="demo-model-refresh" type="button" class="quiet">Refresh model suggestions</button><p id="demo-model-catalog-status" class="muted" role="status">Select or type an exact model ID.</p></div>
+        </section>
       </main>
     </div>
   </div>

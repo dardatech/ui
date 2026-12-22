@@ -4,7 +4,7 @@ Shared browser assets for service dashboards. The first consumer is Docsrc. Use 
 
 ## Add it to a service
 
-1. Pin a reviewed commit from this repository. Copy the `assets/` directory from that commit into the service’s static distribution. Keep the files together because `dashboard.css` resolves its font files relative to itself. Run the same process in CI or commit the snapshot when your installer must work without access to this private repository.
+1. Pin this public repository as an HTTPS Git submodule. Run `git submodule update --init --recursive` and package only `assets/` including notices and fonts. Serve that directory from the installed application. Never mount the checkout or follow the upstream branch at runtime.
 2. Serve the assets over the service’s own origin. Use `text/css` for CSS, `text/javascript` for JavaScript, and `font/woff2` for fonts. Load `ui.css` first, `dashboard.css` second, then the service stylesheet. Add `dashboard.js` before the service script when using the controllers. For a small surface such as a browser-extension popup, `ui.css` works on its own.
 3. Adapt [the standalone dashboard](examples/dashboard.html) and [its initialization script](examples/dashboard.js). Give every form control a label, maintain `aria-current` or `aria-pressed` in your router, and keep the skip link and focusable content target. The service owns its routes, data loading, and actions.
 
@@ -16,7 +16,7 @@ Shared browser assets for service dashboards. The first consumer is Docsrc. Use 
 <script src="/assets/service.js" defer></script>
 ```
 
-For a versioned snapshot, one way to export the files is `git archive --format=tar <commit> assets` from this repository. Extract the archive under the consumer’s chosen static directory and record the full commit alongside it. In Docsrc, use its `tools/sync_dashboard_ui.py` to update the snapshot and `--check` to verify the installed bytes offline.
+Use `DardaUI.createModelPickers({load, scope})` with the example markup. Supply an async catalog loader and an optional function returning the current authorization scope or null. Call initModelPicker(prefix), setModelSelection(prefix, value), modelSelection(prefix), remove(prefix) on unmount and destroy() on teardown. Use choiceSlider(parent, label, choices, value, format, exactLabel) and persist read() directly.
 
 ## Shared markup
 
