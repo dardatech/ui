@@ -56,6 +56,10 @@
             </div>
           </form>
           <div id="worker-progress"></div>
+          <ol class="progress-ladder" role="list" aria-label="Recent polling steps">
+            <li data-tone="good"><span aria-hidden="true">✓</span><strong>Sources checked</strong></li>
+            <li data-tone="info" aria-current="step"><span aria-hidden="true">●</span><strong>Retrieving new documents</strong></li>
+          </ol>
           <div class="table-scroll" tabindex="0" role="region" aria-labelledby="recent-jobs-title">
             <table>
               <thead><tr><th>Job</th><th>Status</th></tr></thead>
