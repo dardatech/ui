@@ -471,3 +471,14 @@ test("shortcut capture preserves modifiers and Tab navigation", async t => {
   await clear.click();
   assert.equal(await field.inputValue(),"");
 });
+
+test("a visual shortcut leaves the action label and its text unchanged", async t => {
+  const page = await demo(t);
+  const undo = page.getByRole("button", {name:"Undo latest action", exact:true});
+  await undo.evaluate(button => button.removeAttribute("aria-label"));
+  const action = page.getByRole("button", {name:"Undo", exact:true});
+  const hint = action.locator("kbd");
+  assert.equal((await action.textContent()).trim(),"↶Undo");
+  assert.equal(await action.getAttribute("aria-keyshortcuts"),"u");
+  assert.equal(await hint.evaluate(el => getComputedStyle(el, "::after").content),'"u"');
+});
