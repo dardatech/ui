@@ -90,3 +90,7 @@ picker.setModelSelection("demo","codex:sample@medium");
 picker.loadCodexCatalog();
 const limit = DardaUI.choiceSlider(document.querySelector("#models"), "Daily limit",
   DardaUI.powersOfTwo(1,100), 17, String);
+DardaUI.mountChoiceChips(document.querySelector("#worker-labels"), {
+  label: "Labels", addLabel: "New label", options: ["Export", "Indexing"], selected: ["Indexing"],
+  key: value => value.toLowerCase(), maxLength: 80,
+});

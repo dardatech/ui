@@ -404,6 +404,28 @@ test("native dialog cancellation and progress semantics", async t => {
   assert.equal(await bar.evaluate(node => node.position), -1);
 });
 
+test("choice chips toggle and accept new values without submitting a form", async t => {
+  const page = await demo(t);
+  await page.getByRole("button", {name:"Inspect worker"}).click();
+  for (const width of [1120, 375]) {
+    await page.setViewportSize({width, height:860});
+    const group = page.getByRole("group", {name:"Labels", exact:true});
+    const input = group.getByRole("textbox", {name:"New label"});
+    const existing = group.getByRole("button", {name:"Indexing", exact:true});
+    assert.equal(await existing.getAttribute("aria-pressed"), "true");
+    await existing.click();
+    assert.equal(await existing.getAttribute("aria-pressed"), "false");
+    await input.fill("indexing");
+    await input.press("Enter");
+    assert.equal(await existing.getAttribute("aria-pressed"), "true");
+    await input.fill("Review " + width);
+    await group.getByRole("button", {name:"New label to selection"}).click();
+    assert.equal(await group.getByRole("button", {name:"Review " + width}).getAttribute("aria-pressed"), "true");
+    assert.equal(await input.inputValue(), "");
+    assert.equal(await group.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+  }
+});
+
 test("short dialog headings leave the entire body width available", async t => {
   const page = await demo(t);
   await page.getByRole("button", {name:"Inspect worker"}).click();

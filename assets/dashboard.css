@@ -360,6 +360,14 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow-y:auto
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px}
 .form-grid>label{display:flex;flex-direction:column;align-items:stretch;gap:5px}
 .form-grid>fieldset,.form-grid>.toolbar,.form-grid>.form-wide,.form-grid>button{grid-column:1/-1}
+.choice-chips{border:0;padding:0;margin:0;min-inline-size:0}
+.choice-chips legend{padding:0;margin-block-end:6px}
+.choice-chips-entry{display:flex;gap:6px}
+.choice-chips-entry input{flex:1;min-inline-size:0}
+.choice-chips-options{display:flex;flex-wrap:wrap;gap:6px}
+.choice-chips-options:not(:empty){margin-block-start:8px}
+.choice-chips-options>button{border-radius:var(--radius);max-inline-size:100%;overflow-wrap:anywhere}
+.choice-chips-options>button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 
 .filter-form{margin:16px 0}
 .filter-form label{flex:1 1 145px;flex-direction:column;align-items:stretch}

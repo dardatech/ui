@@ -462,6 +462,56 @@
     if (!textarea.placeholder) textarea.placeholder = " ";
   }
 
+  function mountChoiceChips(fieldset, {label, addLabel, options, selected = [], key = value => value, maxLength}) {
+    fieldset.classList.add("choice-chips");
+    append(fieldset, "legend", label);
+    const entry = append(fieldset, "div", "");
+    entry.className = "choice-chips-entry";
+    const input = append(entry, "input", "");
+    input.type = "text";
+    input.setAttribute("aria-label", addLabel);
+    input.placeholder = addLabel;
+    if (maxLength !== undefined) input.maxLength = maxLength;
+    const add = append(entry, "button", "Add");
+    add.type = "button";
+    add.setAttribute("aria-label", addLabel + " to selection");
+    const chips = append(fieldset, "div", "");
+    chips.className = "choice-chips-options";
+    const choices = new Map();
+    const selectedLabels = new Map(selected.map(value => [key(value), value]));
+    const active = new Set(selectedLabels.keys());
+    function choose(value) {
+      const id = key(value);
+      if (choices.has(id)) return choices.get(id);
+      const chip = append(chips, "button", value);
+      chip.type = "button";
+      chip.setAttribute("aria-pressed", String(active.has(id)));
+      chip.onclick = () => {
+        if (active.has(id)) active.delete(id);
+        else active.add(id);
+        chip.setAttribute("aria-pressed", String(active.has(id)));
+      };
+      choices.set(id, chip);
+      return chip;
+    }
+    for (const value of options) choose(selectedLabels.get(key(value)) ?? value);
+    for (const value of selected) choose(value);
+    function addPending() {
+      const value = input.value.trim();
+      if (!value) return;
+      active.add(key(value));
+      choose(value).setAttribute("aria-pressed", "true");
+      input.value = "";
+    }
+    add.onclick = () => { addPending(); input.focus(); };
+    input.onkeydown = event => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      addPending();
+    };
+    return {addPending, values: () => [...choices].filter(([id]) => active.has(id)).map(([, chip]) => chip.textContent)};
+  }
+
   function shortcutFromEvent(event) {
     const {key} = event;
     if (event.isComposing || !key || ["Alt", "AltGraph", "Control", "Meta", "Shift", "CapsLock", "NumLock",
@@ -775,5 +825,5 @@
       renderModelCatalog,updateModelCatalogHints,loadCodexCatalog,reasoningLabel,remove,destroy};
   }
 
-  window.DardaUI = Object.freeze({createModelPickers, choiceSlider, powersOfTwo, bindTableSort, renderTableTree, bindSplitPane, setReaderFullscreen, mountAppearance, bindSectionPicker, bindTabVisibility, bindDisclosure, bindSearchSuggestions, openDialog, closeDialogs, createMeter, updateMeter, fitTextarea, shortcutFromEvent, captureViewScroll, restoreViewScroll});
+  window.DardaUI = Object.freeze({createModelPickers, choiceSlider, powersOfTwo, bindTableSort, renderTableTree, bindSplitPane, setReaderFullscreen, mountAppearance, bindSectionPicker, bindTabVisibility, bindDisclosure, bindSearchSuggestions, openDialog, closeDialogs, createMeter, updateMeter, fitTextarea, mountChoiceChips, shortcutFromEvent, captureViewScroll, restoreViewScroll});
 })();
