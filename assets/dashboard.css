@@ -571,6 +571,10 @@ kbd.shortcut-hint[data-key]::after{content:attr(data-key);text-transform:upperca
 .desk-fill{flex:1;min-width:0}
 .desk-split{display:grid;grid-template-columns:minmax(240px,var(--list-width,41%)) 0 minmax(0,1fr);min-width:0;min-height:0;isolation:isolate}
 .desk-list,.desk-reader{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.reader-selection{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;padding:7px 14px}
+.reader-selection>label{color:var(--text);cursor:pointer}
+.desk-list>.reader-selection{border-block-end:1px solid var(--border)}
+input.reader-checkbox{margin:0;width:18px;height:18px}
 .desk-grip{position:relative;width:9px;margin-left:-4px;touch-action:none;cursor:col-resize;z-index:3}
 .desk-grip::before{content:"";display:block;width:1px;height:100%;background:var(--border);margin:auto}
 .desk-grip:is(:hover,:focus-visible,:active)::before{background:var(--accent);width:2px}
@@ -739,6 +743,8 @@ kbd.shortcut-hint[data-key]::after{content:attr(data-key);text-transform:upperca
   & .dashboard-nav :is(a,button){min-height:var(--console-control);gap:1ch}
   & .nav-group{margin:var(--console-line) 0 0;padding:0 1ch}
   & .desk-row{padding:0 1ch;gap:1ch;border-width:0}
+  & .desk-list>.reader-selection{padding-inline:1ch}
+  & input.reader-checkbox{width:2ch;height:2ch}
   & .desk-paper{padding:var(--console-line) 2ch}
   & .rendered-markdown{--markdown-paragraph-gap:var(--console-line)}
   & .rendered-markdown :is(h1,h2,h3,h4,h5,h6,pre,table){margin-block:var(--console-line) 0}

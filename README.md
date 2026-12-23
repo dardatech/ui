@@ -73,6 +73,8 @@ For an inline logo or icon beside text, use `.dashboard-inline-icon` and a gap o
 
 Use `.desk-split` with `.desk-list`, a labeled `.desk-grip` and `.desk-reader` as siblings. Call `DardaUI.bindSplitPane(container, handle, storageKey)` once. Drag or press the arrow keys to adjust the list width. Double click resets it. On phones the panes stack and the application can choose which pane to display. The example includes the minimum markup. Use `.desk-tabs` for a view switch, `.desk-grid` around data tables and `.desk-command` for a searchable command dialog.
 
+For bulk selection, put a labeled native checkbox in `.reader-selection` immediately above the items in the active list or feed. Apply `.reader-checkbox` to that checkbox and to the individual item checkboxes. Show the mixed state with `indeterminate`, label the scope accurately, and show batch actions once items are selected. Selection is available directly from the items and their checkbox row.
+
 Use a single button at the end of the reader toolbar and call `DardaUI.setReaderFullscreen(button, full)` to update its icon, accessible name and Enter or Esc hint. Keep the button mounted in both layouts. The host controls the layout and handles the shortcuts.
 
 Place a `.desk-undo` group in the reader's `.desk-bar`. Its first button undoes the latest action. Its second displays the count and opens history. Keep both buttons mounted and disabled at zero. Give each an accessible name since narrow layouts show only the glyph and count. For `.desk-undo-history`, use a div per action with a text container, optional `small` details and a button. The host handles timing and actions.

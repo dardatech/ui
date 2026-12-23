@@ -246,6 +246,27 @@ test("Console layout and palette switch independently and survive reload", async
   assert.notEqual(await style(".card","borderTopLeftRadius"), "0px");
 });
 
+test("reader selection uses the same checkbox above and inside the list", async t => {
+  const page = await demo(t);
+  const master = page.getByRole("checkbox", {name:"Select loaded jobs"});
+  const item = page.getByRole("checkbox", {name:"Select Daily export"});
+  for (const layout of ["standard", "console"]) {
+    await page.locator("#layout").selectOption(layout);
+    for (const width of [1120, 390]) {
+      await page.setViewportSize({width,height:860});
+      const top = await master.boundingBox(), row = await item.boundingBox();
+      assert.ok(top.y + top.height < row.y && Math.abs(top.x - row.x) < 1);
+      assert.equal(top.width, row.width);
+      assert.equal(top.height, row.height);
+    }
+    await page.setViewportSize({width:1120,height:860});
+  }
+  await master.check();
+  assert.equal(await item.isChecked(),true);
+  await item.uncheck();
+  assert.equal(await master.isChecked(),false);
+});
+
 test("Console measures text, navigation, and split panes in character cells", async t => {
   const page = await demo(t);
   await page.locator("html").evaluate(el => el.classList.add("workbench"));

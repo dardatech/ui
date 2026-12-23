@@ -92,7 +92,13 @@
           <p class="muted" id="reading-help">Applies to long text. <span data-bloomberg-font-help>Uses IBM Plex Sans if Bloomberg Prop Unicode N is unavailable on this device.</span></p>
         </section>
         <section class="desk-split" id="inbox" aria-label="Work queue">
-          <div class="desk-list"><button class="desk-row" data-seen="true" aria-current="true"><strong>Daily export</strong><span>Complete</span></button></div>
+          <div class="desk-list">
+            <div class="reader-selection"><label><input type="checkbox" class="reader-checkbox" id="select-jobs">Select loaded jobs</label></div>
+            <div class="desk-row" data-seen="true" aria-current="true">
+              <input type="checkbox" class="reader-checkbox" id="select-export" aria-label="Select Daily export">
+              <button type="button" class="quiet"><strong>Daily export</strong></button><span>Complete</span>
+            </div>
+          </div>
           <div class="desk-grip" aria-label="List width" aria-controls="job-body"></div>
           <div class="desk-reader" id="job-body">
             <div class="desk-bar reader-task-header">

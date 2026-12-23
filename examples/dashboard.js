@@ -53,6 +53,10 @@ DardaUI.bindTableSort(groups, {
 
 const readerToggle = document.querySelector("#reader-fullscreen");
 const inbox = document.querySelector("#inbox");
+const selectJobs = document.querySelector("#select-jobs");
+const selectExport = document.querySelector("#select-export");
+selectJobs.onchange = () => { selectExport.checked = selectJobs.checked; };
+selectExport.onchange = () => { selectJobs.checked = selectExport.checked; };
 const readerProgress = DardaUI.createMeter(inbox.querySelector(".reader-task-header"), "Export in progress", 0, null);
 readerProgress.classList.add("meter-strip");
 function focusReader(full) {
