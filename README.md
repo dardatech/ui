@@ -35,6 +35,8 @@ Use `DardaUI.createModelPickers({load, scope})` with the example markup. Supply 
 
 Server-rendered pages can use an `h1` in `.page-heading` and an `h2` directly in `.panel-heading`. Add `.workbench` to the root to opt into the compact dashboard typography. Use `.form-wide` on a direct child of `.form-grid` to span the grid.
 
+Use `.card-grid` for groups of dashboard tiles. Put cards directly in the grid in reading order. Paired cards share a row height, an unpaired last card spans both columns, and narrow screens stack cards at full width. Use the native `hidden` attribute or omit unavailable cards so the layout closes up automatically. Place independently full-width panels outside the grid, and let the grid own card positioning and spacing.
+
 ## Browser API
 
 `dashboard.js` exports `window.DardaUI`. Call these from the service’s deferred script once the markup is present.

@@ -37,6 +37,44 @@ async function demo(t) {
   return page;
 }
 
+test("card grids fill each row as optional cards change", async t => {
+  const page = await demo(t);
+  const grid = page.locator("#worker-cards");
+  const geometry = () => grid.evaluate(el => {
+    const row = el.getBoundingClientRect();
+    return [...el.children].filter(card => !card.hidden).map(card => {
+      const box = card.getBoundingClientRect();
+      return {left:box.left-row.left, right:row.right-box.right, top:box.top-row.top, height:box.height};
+    });
+  });
+  const fullWidth = card => assert.ok(Math.abs(card.left)<1 && Math.abs(card.right)<1);
+  const paired = (left,right) => {
+    assert.ok(Math.abs(left.left)<1 && Math.abs(right.right)<1 && right.left>0 && left.right>0);
+    assert.ok(Math.abs(left.top-right.top)<1 && Math.abs(left.height-right.height)<1);
+  };
+  for(const layout of ["standard","console"]){
+    await page.locator("#layout").selectOption(layout);
+    const [first,second,last] = await geometry();
+    paired(first,second);
+    fullWidth(last);
+    assert.ok(last.top>=first.top+first.height);
+  }
+  await grid.evaluate(el => el.children[1].hidden=true);
+  paired(...await geometry());
+  await grid.evaluate(el => el.children[0].hidden=true);
+  fullWidth((await geometry())[0]);
+  await grid.evaluate(el => el.children[2].hidden=true);
+  assert.equal(await grid.isHidden(),true);
+  await grid.evaluate(el => [...el.children].forEach(card => card.hidden=false));
+  await page.setViewportSize({width:390,height:844});
+  let bottom=0;
+  for(const card of await geometry()){
+    fullWidth(card);
+    assert.ok(card.top>=bottom);
+    bottom=card.top+card.height;
+  }
+});
+
 test("shared theme choices, fonts, persistence, and mobile shell", async t => {
   const page = await demo(t);
   const appearance = page.getByRole("combobox", {name:"Appearance",exact:true});

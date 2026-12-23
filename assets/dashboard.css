@@ -269,8 +269,11 @@ fieldset textarea{width:min(100%,620px)}
 .detail>section{margin:10px 0}
 .detail:not(:empty){border-left:3px solid var(--accent)}
 .card+.card{margin-top:16px}
-.card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
-.card-grid>.card{margin-top:0}
+.card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card-grid>.card{margin-block:0}
+.card-grid:not(:has(>:not([hidden]))){display:none}
+/* Count visible children so a hidden or omitted card never reserves a slot. */
+.card-grid>:nth-child(odd of :not([hidden])):nth-last-child(1 of :not([hidden])){grid-column:1/-1}
 .metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0}
 .metric-card{position:relative;padding:18px 17px;min-height:146px;display:flex;flex-direction:column;align-items:flex-start;border-top:2px solid var(--border-strong)}
 .metric-card[data-tone=accent]{border-top-color:var(--accent)}
