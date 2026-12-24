@@ -10,7 +10,7 @@ DardaUI.bindSectionPicker(document.querySelector(".section-picker"), {
   mobileHost: document.querySelector("#mobile-controls"),
 });
 DardaUI.bindDisclosure(document.querySelector("#job-filter-toggle"), document.querySelector("#job-filters"));
-const browseSections = DardaUI.bindDirectoryBrowser(document.querySelector("#section-directory"));
+const browseSections = DardaUI.bindDirectoryBrowser(document.querySelector("#section-directory"), {searchAll: true});
 const destination = (label, target) => ({
   label,
   open() {

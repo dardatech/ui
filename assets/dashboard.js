@@ -251,21 +251,15 @@
   }
 
   function directoryMatch(terms, {words}) {
-    let scores = words.map(() => 0);
-    for (const term of terms) {
-      let best = Infinity;
-      scores = scores.map((previous, index) => {
-        best = Math.min(best, previous);
-        const match = words[index].reduce((score, word) => Math.min(score, directoryWordScore(term, word)), Infinity);
-        return best + match;
-      });
-    }
-    return scores.reduce((best, score, index) => Math.min(best, score + (words.length - index - 1) * 3), Infinity);
+    return terms.reduce((total, term) => total + words.reduce((best, part, index) => {
+      const distance = words.length - index - 1;
+      return part.reduce((score, word) => Math.min(score, directoryWordScore(term, word) + distance), best);
+    }, Infinity), 0);
   }
 
   // The service supplies a tree of destinations. All three panes and Find
   // share the same lazy listings for the lifetime of an open dialog.
-  function bindDirectoryBrowser(dialog) {
+  function bindDirectoryBrowser(dialog, {searchAll = false} = {}) {
     const path = dialog.querySelector(".directory-path");
     const list = dialog.querySelector("[role=listbox]");
     const title = dialog.querySelector(".directory-current .directory-pane-title");
@@ -278,7 +272,7 @@
     const status = dialog.querySelector("[role=status]");
     const openHere = dialog.querySelector(".directory-open");
     const retry = dialog.querySelector(".directory-retry");
-    let stack = [], directories, previewTimer, search, options = [];
+    let stack = [], directories, previewTimer, search, preferred, options = [];
     const current = () => stack.at(-1);
 
     function frame(entry, selected = 0) {
@@ -339,12 +333,12 @@
       list.children[view.selected]?.setAttribute("aria-selected", "false");
       view.selected = Math.max(0, Math.min(index, options.length - 1));
       const row = list.children[view.selected];
-      const active = search ? input : list;
+      const active = search ? [input, list] : [list];
       if (row) {
         row.setAttribute("aria-selected", "true");
-        active.setAttribute("aria-activedescendant", row.id);
+        for (const control of active) control.setAttribute("aria-activedescendant", row.id);
         revealRow(list, row);
-      } else active.removeAttribute("aria-activedescendant");
+      } else for (const control of active) control.removeAttribute("aria-activedescendant");
       const selected = options[view.selected];
       if (search) sidePane(parentPane, "Path", selected?.ancestors || [], (selected?.ancestors.length || 0) - 1);
       preview(selected?.entry);
@@ -445,9 +439,23 @@
       const previousRow = list.children[search.selected];
       const rowHeight = previousRow?.offsetHeight || 0;
       const previousIndex = search.selected;
-      const matches = terms.length ? search.entries.map(hit => ({...hit, score: directoryMatch(terms, hit)}))
+      const branches = new Map();
+      if (searchAll) for (const entry of stack[0].items) {
+        const words = directoryWords([entry.label, ...(entry.keywords || [])].join(" "));
+        // A named branch can outrank the current branch. Fuzzy matches
+        // still find branch names, but only a word or prefix makes it explicit.
+        const match = terms.reduce((best, term) => Math.max(best,
+          ...words.map(word => word === term ? 2 : term.length > 1 && word.startsWith(term) ? 1 : 0)), 0);
+        branches.set(entry, match);
+      }
+      const matches = terms.length ? search.entries.map(hit => {
+        const branch = hit.ancestors[1] || hit.entry;
+        return {...hit, score: directoryMatch(terms, hit), branchMatch: branches.get(branch) || 0,
+          preferred: branch === preferred};
+      })
         .filter(hit => Number.isFinite(hit.score))
-        .sort((a, b) => a.score - b.score || a.entry.label.localeCompare(b.entry.label)) : [];
+        .sort((a, b) => b.branchMatch - a.branchMatch || b.preferred - a.preferred || a.score - b.score ||
+          (b.entry.searchPriority || 0) - (a.entry.searchPriority || 0) || a.entry.label.localeCompare(b.entry.label)) : [];
       search.selected = Math.max(0, previous ? matches.findIndex(hit => hit.entry === previous) : 0);
       const message = !terms.length ? "" : search.loading ? "Searching…" : search.failed ?
         "Some directories could not be searched." : !matches.length ? "No matching destinations." : "";
@@ -455,7 +463,7 @@
         scroll: previous ? list.scrollTop + (search.selected - previousIndex) * rowHeight : 0});
     }
 
-    async function indexFind(run, rootDepth) {
+    async function indexFind(run) {
       const pending = [];
       function collect(entry, ancestors, words) {
         const nextWords = [...words, directoryWords([entry.label, ...(entry.keywords || [])].join(" "))];
@@ -466,7 +474,7 @@
         if (state.items) state.items.forEach(child => collect(child, nextAncestors, nextWords));
         else pending.push({entry, ancestors: nextAncestors, words: nextWords});
       }
-      const root = stack[rootDepth].entry;
+      const root = stack[searchAll ? 0 : Math.min(stack.length - 1, 1)].entry;
       collect(root, [], []);
       while (pending.length && search === run && dialog.open) {
         const {entry, ancestors, words} = pending.shift();
@@ -481,26 +489,24 @@
       if (search === run && dialog.open) renderFind();
     }
 
-    function setFind(active) {
+    function setFind(active, initial = false) {
       input.hidden = !active;
       path.hidden = active;
       browseKeys.hidden = active;
       findKeys.hidden = !active;
+      list.setAttribute("aria-describedby", active ? findKeys.id : browseKeys.id);
       find.querySelector("span").textContent = active ? "Browse" : "Find";
       find.querySelector("kbd").textContent = active ? "Esc" : "f";
       if (active) {
-        current().scroll = list.scrollTop;
-        search = {entries: [], loading: true, selected: 0, moved: false};
-        list.removeAttribute("aria-activedescendant");
-        list.tabIndex = -1;
+        if (!initial) current().scroll = list.scrollTop;
+        search = {entries: [], selected: 0, moved: false};
         input.value = "";
         retry.hidden = openHere.hidden = true;
         input.focus({preventScroll: true});
-        void indexFind(search, Math.min(stack.length - 1, 1));
+        renderFind();
       } else {
         search = null;
         input.removeAttribute("aria-activedescendant");
-        list.tabIndex = 0;
         show();
       }
     }
@@ -509,7 +515,8 @@
       const view = search || current();
       const steps = {j: 1, k: -1, ArrowDown: 1, ArrowUp: -1};
       const step = steps[event.key];
-      if ((search && ["j", "k", "Home", "End"].includes(event.key)) || (!step && !["Home", "End"].includes(event.key))) return false;
+      if ((event.target === input && ["j", "k", "Home", "End"].includes(event.key)) ||
+          (!step && !["Home", "End"].includes(event.key))) return false;
       if (search) search.moved = true;
       highlight(step ? view.selected + step : event.key === "Home" ? 0 : options.length - 1);
       return true;
@@ -522,7 +529,7 @@
         setFind(false);
         return;
       }
-      if (event.target !== (search ? input : list)) return;
+      if (event.target !== list && event.target !== input) return;
       if (move(event)) {
         event.preventDefault();
         return;
@@ -539,7 +546,10 @@
     });
     input.oninput = () => {
       search.moved = false;
-      renderFind();
+      if (!search.started && directoryWords(input.value).length) {
+        search.started = search.loading = true;
+        void indexFind(search);
+      } else renderFind();
     };
     find.onclick = () => setFind(!search);
     openHere.onclick = () => activate(current().entry, false);
@@ -550,14 +560,16 @@
     };
     dialog.addEventListener("close", () => { if (!dialog.open) clearTimeout(previewTimer); });
 
-    return function open(root, {branch = -1, selected = 0, rootSelected = Math.max(0, branch)} = {}) {
+    return function open(root, {branch = -1, selected = 0, rootSelected = Math.max(0, branch),
+      preferredBranch = branch, startFinding = false} = {}) {
       if (dialog.open) return;
       clearTimeout(previewTimer);
       directories = new WeakMap();
+      preferred = searchAll ? root.children[preferredBranch] : undefined;
       stack = [frame(root, rootSelected)];
       if (branch >= 0) stack.push(frame(root.children[branch], selected));
       openDialog(dialog);
-      setFind(false);
+      setFind(startFinding, true);
     };
   }
 
