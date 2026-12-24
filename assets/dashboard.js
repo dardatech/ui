@@ -130,7 +130,7 @@
     return setExpanded;
   }
 
-  function bindSearchSuggestions(input, list, {suggest, choose}) {
+  function bindSearchSuggestions(input, list, {suggest, choose, tabComplete = false}) {
     let matches = [], active = -1;
     input.setAttribute("role", "combobox");
     input.setAttribute("aria-autocomplete", "list");
@@ -176,11 +176,17 @@
     input.addEventListener("blur", close);
     input.addEventListener("keydown", event => {
       if (event.isComposing) return;
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const tab = tabComplete && event.key === "Tab" && !event.ctrlKey && !event.metaKey &&
+        !event.altKey && !list.hidden && matches.length;
+      if (tab || event.key === "ArrowDown" || event.key === "ArrowUp") {
         if (list.hidden) refresh();
         if (!matches.length) return;
         event.preventDefault();
-        const offset = event.key === "ArrowDown" ? 1 : -1;
+        if (tab && matches.length === 1) {
+          select(0);
+          return;
+        }
+        const offset = (tab ? !event.shiftKey : event.key === "ArrowDown") ? 1 : -1;
         active = active < 0 && offset < 0 ? matches.length - 1 : (active + offset + matches.length) % matches.length;
         for (const [index, option] of [...list.children].entries()) {
           option.setAttribute("aria-selected", String(index === active));

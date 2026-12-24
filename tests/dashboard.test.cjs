@@ -478,6 +478,19 @@ test("search suggestions support typing, keyboard navigation and pointer selecti
   await input.press("Escape");
   assert.equal(await options.isHidden(), true);
   assert.equal(await input.inputValue(), "index");
+  await input.press("Tab");
+  assert.equal(await input.evaluate(node => node === document.activeElement), false);
+  await input.fill("i");
+  await input.press("Shift+Tab");
+  const last = options.getByRole("option").last();
+  assert.equal(await input.getAttribute("aria-activedescendant"), await last.getAttribute("id"));
+  await input.press("Tab");
+  assert.equal(await input.getAttribute("aria-activedescendant"), await first.getAttribute("id"));
+  await input.press("Enter");
+  assert.equal(await input.inputValue(), "Daily export");
+  await input.fill("running");
+  await input.press("Tab");
+  assert.equal(await input.inputValue(), "Running");
 });
 
 test("table icon buttons stay square and centered with accessible names on mobile", async t => {

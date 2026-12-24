@@ -28,6 +28,7 @@ document.querySelector("#browse-sections").onclick = () => browseSections({
 }, {branch: 0});
 const jobKeyword = document.querySelector("#job-keyword");
 DardaUI.bindSearchSuggestions(jobKeyword, document.querySelector("#job-suggestions"), {
+  tabComplete: true,
   suggest: term => [
     {label:"Daily export", detail:"Job"},
     {label:"Index refresh", detail:"Job"},
