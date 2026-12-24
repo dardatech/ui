@@ -10,6 +10,22 @@ DardaUI.bindSectionPicker(document.querySelector(".section-picker"), {
   mobileHost: document.querySelector("#mobile-controls"),
 });
 DardaUI.bindDisclosure(document.querySelector("#job-filter-toggle"), document.querySelector("#job-filters"));
+const browseSections = DardaUI.bindDirectoryBrowser(document.querySelector("#section-directory"));
+const destination = (label, target) => ({
+  label,
+  open() {
+    const section = document.getElementById(target);
+    section.tabIndex = -1;
+    section.focus();
+  },
+});
+document.querySelector("#browse-sections").onclick = () => browseSections({
+  label: "Sections",
+  children: [{
+    ...destination("Workspace", "workspace"),
+    children: [destination("Overview", "workspace"), destination("Recent jobs", "recent")],
+  }, destination("Appearance", "appearance-options")],
+}, {branch: 0});
 const jobKeyword = document.querySelector("#job-keyword");
 DardaUI.bindSearchSuggestions(jobKeyword, document.querySelector("#job-suggestions"), {
   suggest: term => [

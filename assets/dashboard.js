@@ -234,6 +234,141 @@
     dialog.showModal();
   }
 
+  // A directory browser renders one level at a time. The service supplies
+  // labels, child listings, and the destinations that can be opened.
+  function bindDirectoryBrowser(dialog) {
+    const path = dialog.querySelector(".directory-path");
+    const list = dialog.querySelector("[role=listbox]");
+    const status = dialog.querySelector("[role=status]");
+    const openHere = dialog.querySelector(".directory-open");
+    const retry = dialog.querySelector(".directory-retry");
+    let stack = [];
+    const current = () => stack.at(-1);
+    const frame = (entry, selected = 0) => ({entry, selected, items: null, loading: false});
+
+    function highlight(index) {
+      const level = current();
+      const previous = list.children[level.selected];
+      previous?.setAttribute("aria-selected", "false");
+      level.selected = Math.max(0, Math.min(index, list.children.length - 1));
+      const row = list.children[level.selected];
+      if (row) {
+        row.setAttribute("aria-selected", "true");
+        list.setAttribute("aria-activedescendant", row.id);
+        row.scrollIntoView({block: "nearest", inline: "nearest"});
+      } else list.removeAttribute("aria-activedescendant");
+    }
+
+    function render() {
+      const level = current();
+      path.replaceChildren();
+      stack.forEach(({entry}, depth) => {
+        if (depth) append(path, "span", "/").setAttribute("aria-hidden", "true");
+        if (depth === stack.length - 1) {
+          append(path, "strong", entry.label).setAttribute("aria-current", "location");
+        } else {
+          const crumb = append(path, "button", entry.label);
+          crumb.type = "button";
+          crumb.onclick = () => goBack(depth);
+        }
+      });
+      path.scrollLeft = path.scrollWidth;
+      openHere.hidden = !level.entry.open;
+      openHere.textContent = "Open " + level.entry.label;
+      list.setAttribute("aria-label", level.entry.label);
+      list.setAttribute("aria-busy", String(level.loading));
+      retry.hidden = !level.error;
+      status.textContent = level.loading ? "Loading…" : level.error || (level.items?.length ? "" : "Empty directory.");
+      status.hidden = !status.textContent;
+      list.replaceChildren();
+      for (const [index, entry] of (level.items || []).entries()) {
+        const row = append(list, "div", "");
+        row.id = list.id + "-" + index;
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", "false");
+        const labels = append(row, "div", "");
+        append(labels, "span", entry.label);
+        if (entry.detail) append(labels, "small", entry.detail).className = "muted";
+        if (entry.children) append(row, "span", "›").setAttribute("aria-label", "Directory");
+        row.onmousedown = event => event.preventDefault();
+        row.onclick = () => {
+          highlight(index);
+          activate(entry, true);
+        };
+      }
+      highlight(level.selected);
+    }
+
+    function show({focus = true} = {}) {
+      const level = current();
+      if (!level.items && !level.loading && !level.error) {
+        if (Array.isArray(level.entry.children)) level.items = level.entry.children;
+        else {
+          level.loading = true;
+          Promise.resolve().then(level.entry.children).then(items => {
+            level.items = items;
+          }).catch(() => {
+            level.error = "Could not load this directory.";
+          }).finally(() => {
+            level.loading = false;
+            if (dialog.open && level === current()) {
+              const focusedCrumb = path.contains(document.activeElement);
+              render();
+              if (focusedCrumb) list.focus({preventScroll: true});
+            }
+          });
+        }
+      }
+      list.scrollTop = 0;
+      render();
+      if (focus) list.focus({preventScroll: true});
+    }
+
+    function goBack(depth = stack.length - 2) {
+      if (depth < 0) return;
+      stack.length = depth + 1;
+      show();
+    }
+
+    function activate(entry, browse) {
+      if (!entry) return;
+      if (entry.children && (browse || !entry.open)) {
+        stack.push(frame(entry));
+        show();
+      } else if (entry.open) {
+        dialog.close();
+        entry.open();
+      }
+    }
+
+    list.addEventListener("keydown", event => {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      const level = current();
+      const entry = level.items?.[level.selected];
+      switch (event.key) {
+        case "h": case "ArrowLeft": goBack(); break;
+        case "j": case "ArrowDown": highlight(level.selected + 1); break;
+        case "k": case "ArrowUp": highlight(level.selected - 1); break;
+        case "l": case "ArrowRight": if (!event.repeat) activate(entry, true); break;
+        case "Enter": if (!event.repeat) activate(entry, false); break;
+        case "Home": highlight(0); break;
+        case "End": highlight(list.children.length - 1); break;
+        default: return;
+      }
+      event.preventDefault();
+    });
+    openHere.onclick = () => activate(current().entry, false);
+    retry.onclick = () => { current().error = null; show(); };
+
+    return function open(root, {branch = -1, selected = 0, rootSelected = Math.max(0, branch)} = {}) {
+      if (dialog.open) return;
+      stack = [frame(root, rootSelected)];
+      if (branch >= 0) stack.push(frame(root.children[branch], selected));
+      openDialog(dialog);
+      show();
+    };
+  }
+
   function updateMeter(row, value, max, display) {
     const known = Number.isFinite(max);
     const count = Number.isFinite(value) ? value : 0;
@@ -825,5 +960,5 @@
       renderModelCatalog,updateModelCatalogHints,loadCodexCatalog,reasoningLabel,remove,destroy};
   }
 
-  window.DardaUI = Object.freeze({createModelPickers, choiceSlider, powersOfTwo, bindTableSort, renderTableTree, bindSplitPane, setReaderFullscreen, mountAppearance, bindSectionPicker, bindTabVisibility, bindDisclosure, bindSearchSuggestions, openDialog, closeDialogs, createMeter, updateMeter, fitTextarea, mountChoiceChips, shortcutFromEvent, captureViewScroll, restoreViewScroll});
+  window.DardaUI = Object.freeze({createModelPickers, choiceSlider, powersOfTwo, bindTableSort, renderTableTree, bindSplitPane, setReaderFullscreen, mountAppearance, bindSectionPicker, bindTabVisibility, bindDisclosure, bindSearchSuggestions, bindDirectoryBrowser, openDialog, closeDialogs, createMeter, updateMeter, fitTextarea, mountChoiceChips, shortcutFromEvent, captureViewScroll, restoreViewScroll});
 })();

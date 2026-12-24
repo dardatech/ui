@@ -37,6 +37,34 @@ async function demo(t) {
   return page;
 }
 
+test("the directory browser remembers the row on ascent and opens a destination", async t => {
+  const page = await demo(t);
+  const trigger = page.getByRole("button", {name:"Navigate"});
+  const directory = page.getByRole("dialog", {name:"Navigate"});
+  const list = directory.getByRole("listbox");
+  const selected = list.getByRole("option", {selected:true});
+  await trigger.click();
+  await selected.getByText("Overview", {exact:true}).waitFor();
+  assert.ok(await list.evaluate(el => document.activeElement===el));
+  await page.keyboard.press("j");
+  await selected.getByText("Recent jobs", {exact:true}).waitFor();
+  await page.keyboard.press("h");
+  await selected.getByText("Workspace", {exact:true}).waitFor();
+  await page.keyboard.press("l");
+  await selected.getByText("Overview", {exact:true}).waitFor();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  assert.equal(await directory.isVisible(),false);
+  assert.ok(await page.locator("#recent").evaluate(el => document.activeElement===el));
+
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole("button", {name:"All sections"}).click();
+  await trigger.click();
+  assert.ok(await directory.evaluate(el => el.getBoundingClientRect().width < innerWidth && el.scrollWidth <= el.clientWidth));
+  await page.keyboard.press("Escape");
+  assert.ok(await trigger.evaluate(el => document.activeElement===el));
+});
+
 test("card grids fill each row as optional cards change", async t => {
   const page = await demo(t);
   const grid = page.locator("#worker-cards");

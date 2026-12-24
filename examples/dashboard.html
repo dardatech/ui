@@ -23,6 +23,7 @@
         <a href="#recent">Recent jobs</a>
         <span class="nav-group">Preferences</span>
         <a href="#appearance-options">Appearance</a>
+        <button id="browse-sections" type="button" aria-haspopup="dialog" aria-controls="section-directory">Navigate</button>
       </nav>
       <div class="mobile-workspace-controls" id="mobile-controls"></div>
       <div class="sidebar-footer"><span class="connection-dot" aria-hidden="true"></span> Local service</div>
@@ -144,6 +145,17 @@
       </main>
     </div>
   </div>
+  <dialog id="section-directory" class="dashboard-dialog directory-browser" aria-labelledby="directory-heading">
+    <h3 id="directory-heading">Navigate</h3>
+    <nav class="directory-path" aria-label="Directory path"></nav>
+    <div id="directory-list" role="listbox" tabindex="0" aria-describedby="directory-keys"></div>
+    <p role="status" hidden></p>
+    <button type="button" class="directory-retry" hidden>Retry</button>
+    <footer class="directory-footer">
+      <div id="directory-keys" class="directory-keys"><span><kbd>j</kbd> <kbd>k</kbd> Move</span><span><kbd>h</kbd> Parent</span><span><kbd>l</kbd> Browse</span><span><kbd>Enter</kbd> Open</span></div>
+      <button type="button" class="directory-open" hidden></button>
+    </footer>
+  </dialog>
   <dialog id="worker-details" aria-labelledby="worker-heading">
     <h3 id="worker-heading">Worker details</h3>
     <dl class="detail-list"><dt>Worker</dt><dd>local-01</dd><dt>Batch size</dt><dd>8</dd></dl>
