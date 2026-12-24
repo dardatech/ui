@@ -37,22 +37,41 @@ async function demo(t) {
   return page;
 }
 
-test("the directory browser remembers the row on ascent and opens a destination", async t => {
+test("the directory browser keeps its geometry and cursor through browsing and Find", async t => {
   const page = await demo(t);
   const trigger = page.getByRole("button", {name:"Navigate"});
   const directory = page.getByRole("dialog", {name:"Navigate"});
   const list = directory.getByRole("listbox");
   const selected = list.getByRole("option", {selected:true});
+  const geometry = () => list.evaluate(el => {
+    const dialog = el.closest("dialog").getBoundingClientRect();
+    const center = el.getBoundingClientRect();
+    return [dialog.top, dialog.width, dialog.height, center.top, center.height];
+  });
   await trigger.click();
   await selected.getByText("Overview", {exact:true}).waitFor();
   assert.ok(await list.evaluate(el => document.activeElement===el));
+  const initial = await geometry();
   await page.keyboard.press("j");
   await selected.getByText("Recent jobs", {exact:true}).waitFor();
+  assert.equal(await directory.locator(".directory-preview .directory-pane-title").textContent(),"Recent jobs");
   await page.keyboard.press("h");
   await selected.getByText("Workspace", {exact:true}).waitFor();
+  assert.deepEqual(await geometry(),initial);
+  assert.equal(await directory.locator(".directory-preview .directory-side-rows").textContent(),"OverviewRecent jobs");
   await page.keyboard.press("l");
+  await selected.getByText("Recent jobs", {exact:true}).waitFor();
+  assert.equal(await directory.locator(".directory-parent [data-selected]").textContent(),"Workspace");
+  await page.keyboard.press("f");
+  const query = directory.getByRole("combobox", {name:"Find a destination"});
+  await query.fill("wrk over");
   await selected.getByText("Overview", {exact:true}).waitFor();
-  await page.keyboard.press("ArrowDown");
+  assert.deepEqual(await geometry(),initial);
+  await page.keyboard.press("Escape");
+  await selected.getByText("Recent jobs", {exact:true}).waitFor();
+  await page.keyboard.press("f");
+  await query.fill("wrks rec jo");
+  await selected.getByText("Recent jobs", {exact:true}).waitFor();
   await page.keyboard.press("Enter");
   assert.equal(await directory.isVisible(),false);
   assert.ok(await page.locator("#recent").evaluate(el => document.activeElement===el));
@@ -60,7 +79,14 @@ test("the directory browser remembers the row on ascent and opens a destination"
   await page.setViewportSize({width:390,height:844});
   await page.getByRole("button", {name:"All sections"}).click();
   await trigger.click();
+  const phone = await geometry();
   assert.ok(await directory.evaluate(el => el.getBoundingClientRect().width < innerWidth && el.scrollWidth <= el.clientWidth));
+  assert.equal(await directory.locator(".directory-preview").isVisible(),false);
+  await page.keyboard.press("f");
+  await query.fill("no match");
+  await directory.getByText("No matching destinations.", {exact:true}).waitFor();
+  assert.deepEqual(await geometry(),phone);
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   assert.ok(await trigger.evaluate(el => document.activeElement===el));
 });

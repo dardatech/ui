@@ -234,33 +234,157 @@
     dialog.showModal();
   }
 
-  // A directory browser renders one level at a time. The service supplies
-  // labels, child listings, and the destinations that can be opened.
+  function directoryWords(value) {
+    return value.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "").match(/[\p{L}\p{N}]+/gu) || [];
+  }
+
+  function directoryWordScore(term, word) {
+    if (word === term) return 0;
+    if (word.startsWith(term)) return 1;
+    if (word.includes(term)) return 4;
+    let offset = 0;
+    for (const letter of term) {
+      offset = word.indexOf(letter, offset) + 1;
+      if (!offset) return Infinity;
+    }
+    return 8 + offset - term.length;
+  }
+
+  function directoryMatch(terms, {words}) {
+    let scores = words.map(() => 0);
+    for (const term of terms) {
+      let best = Infinity;
+      scores = scores.map((previous, index) => {
+        best = Math.min(best, previous);
+        const match = words[index].reduce((score, word) => Math.min(score, directoryWordScore(term, word)), Infinity);
+        return best + match;
+      });
+    }
+    return scores.reduce((best, score, index) => Math.min(best, score + (words.length - index - 1) * 3), Infinity);
+  }
+
+  // The service supplies a tree of destinations. All three panes and Find
+  // share the same lazy listings for the lifetime of an open dialog.
   function bindDirectoryBrowser(dialog) {
     const path = dialog.querySelector(".directory-path");
     const list = dialog.querySelector("[role=listbox]");
+    const title = dialog.querySelector(".directory-current .directory-pane-title");
+    const parentPane = dialog.querySelector(".directory-parent");
+    const previewPane = dialog.querySelector(".directory-preview");
+    const input = dialog.querySelector(".directory-query");
+    const find = dialog.querySelector(".directory-find");
+    const browseKeys = dialog.querySelector(".directory-browse-keys");
+    const findKeys = dialog.querySelector(".directory-find-keys");
     const status = dialog.querySelector("[role=status]");
     const openHere = dialog.querySelector(".directory-open");
     const retry = dialog.querySelector(".directory-retry");
-    let stack = [];
+    let stack = [], directories, previewTimer, search, options = [];
     const current = () => stack.at(-1);
-    const frame = (entry, selected = 0) => ({entry, selected, items: null, loading: false});
 
-    function highlight(index) {
-      const level = current();
-      const previous = list.children[level.selected];
-      previous?.setAttribute("aria-selected", "false");
-      level.selected = Math.max(0, Math.min(index, list.children.length - 1));
-      const row = list.children[level.selected];
-      if (row) {
-        row.setAttribute("aria-selected", "true");
-        list.setAttribute("aria-activedescendant", row.id);
-        row.scrollIntoView({block: "nearest", inline: "nearest"});
-      } else list.removeAttribute("aria-activedescendant");
+    function frame(entry, selected = 0) {
+      if (!directories.has(entry)) directories.set(entry, {
+        entry, selected, scroll: 0, items: Array.isArray(entry.children) ? entry.children : null,
+      });
+      return directories.get(entry);
     }
 
-    function render() {
+    function load(entry) {
+      const state = frame(entry);
+      if (!state.promise && typeof entry.children === "function") {
+        state.promise = Promise.resolve().then(entry.children).then(items => {
+          state.items = items;
+        }).catch(() => { state.failed = true; });
+      }
+      return state.promise;
+    }
+
+    function revealRow(container, row) {
+      if (!row) return;
+      const top = row.offsetTop, bottom = top + row.offsetHeight;
+      if (top < container.scrollTop) container.scrollTop = top;
+      else if (bottom > container.scrollTop + container.clientHeight) container.scrollTop = bottom - container.clientHeight;
+    }
+
+    function sidePane(pane, label, entries, active = -1, hint = "") {
+      pane.querySelector(".directory-pane-title").textContent = label;
+      const rows = pane.querySelector(".directory-side-rows");
+      rows.replaceChildren();
+      if (hint) append(rows, "p", hint).className = "muted";
+      for (const [i, entry] of entries.entries()) {
+        const row = append(rows, "div", entry.label);
+        row.className = "directory-side-row";
+        row.title = entry.label;
+        if (i === active) row.setAttribute("data-selected", "");
+      }
+      rows.scrollTop = 0;
+      revealRow(rows, rows.querySelector("[data-selected]"));
+    }
+
+    function preview(entry) {
+      clearTimeout(previewTimer);
+      const state = entry && frame(entry);
+      const hint = state?.failed ? "Could not load this directory." : entry?.children ?
+        (state.items ? (state.items.length ? "" : "Empty directory.") : "Loading…") : entry?.detail || "";
+      sidePane(previewPane, entry?.label || "Preview", state?.items || [], -1, hint);
+      if (entry?.children && !state.items && !state.failed && previewPane.getClientRects().length) {
+        previewTimer = setTimeout(async () => {
+          await load(entry);
+          if (dialog.open && options[(search || current()).selected]?.entry === entry) preview(entry);
+        }, 120);
+      }
+    }
+
+    function highlight(index) {
+      const view = search || current();
+      list.children[view.selected]?.setAttribute("aria-selected", "false");
+      view.selected = Math.max(0, Math.min(index, options.length - 1));
+      const row = list.children[view.selected];
+      const active = search ? input : list;
+      if (row) {
+        row.setAttribute("aria-selected", "true");
+        active.setAttribute("aria-activedescendant", row.id);
+        revealRow(list, row);
+      } else active.removeAttribute("aria-activedescendant");
+      const selected = options[view.selected];
+      if (search) sidePane(parentPane, "Path", selected?.ancestors || [], (selected?.ancestors.length || 0) - 1);
+      preview(selected?.entry);
+    }
+
+    function renderList(items, {label, message = "", loading = false, scroll = 0} = {}) {
+      options = items;
+      title.textContent = label;
+      list.setAttribute("aria-label", label);
+      list.setAttribute("aria-busy", String(loading));
+      status.textContent = message;
+      list.replaceChildren();
+      for (const [index, {entry, ancestors}] of options.entries()) {
+        const row = append(list, "div", "");
+        row.id = list.id + "-" + index;
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", "false");
+        const labels = append(row, "div", "");
+        const label = append(labels, "span", entry.label);
+        label.title = entry.label;
+        const detail = ancestors ? ancestors.map(node => node.label).join(" / ") : entry.detail;
+        if (detail) {
+          const note = append(labels, "small", detail);
+          note.className = "muted";
+          note.title = detail;
+        }
+        if (entry.children && !search) append(row, "span", "›").setAttribute("aria-label", "Directory");
+        row.onmousedown = event => event.preventDefault();
+        row.onclick = () => {
+          highlight(index);
+          activate(entry, !search);
+        };
+      }
+      list.scrollTop = scroll;
+      highlight((search || current()).selected);
+    }
+
+    function renderBrowse() {
       const level = current();
+      const parent = stack.at(-2);
       path.replaceChildren();
       stack.forEach(({entry}, depth) => {
         if (depth) append(path, "span", "/").setAttribute("aria-hidden", "true");
@@ -273,66 +397,40 @@
         }
       });
       path.scrollLeft = path.scrollWidth;
+      sidePane(parentPane, parent?.entry.label || "Parent", parent?.items || [], parent?.selected);
       openHere.hidden = !level.entry.open;
       openHere.textContent = "Open " + level.entry.label;
-      list.setAttribute("aria-label", level.entry.label);
-      list.setAttribute("aria-busy", String(level.loading));
-      retry.hidden = !level.error;
-      status.textContent = level.loading ? "Loading…" : level.error || (level.items?.length ? "" : "Empty directory.");
-      status.hidden = !status.textContent;
-      list.replaceChildren();
-      for (const [index, entry] of (level.items || []).entries()) {
-        const row = append(list, "div", "");
-        row.id = list.id + "-" + index;
-        row.setAttribute("role", "option");
-        row.setAttribute("aria-selected", "false");
-        const labels = append(row, "div", "");
-        append(labels, "span", entry.label);
-        if (entry.detail) append(labels, "small", entry.detail).className = "muted";
-        if (entry.children) append(row, "span", "›").setAttribute("aria-label", "Directory");
-        row.onmousedown = event => event.preventDefault();
-        row.onclick = () => {
-          highlight(index);
-          activate(entry, true);
-        };
-      }
-      highlight(level.selected);
+      retry.hidden = !level.failed;
+      const loading = !level.items && !level.failed;
+      const message = loading ? "Loading…" : level.failed ? "Could not load this directory." :
+        !level.items.length ? "Empty directory." : "";
+      renderList((level.items || []).map(entry => ({entry})), {label: level.entry.label, loading, message, scroll: level.scroll});
     }
 
-    function show({focus = true} = {}) {
+    function show() {
       const level = current();
-      if (!level.items && !level.loading && !level.error) {
-        if (Array.isArray(level.entry.children)) level.items = level.entry.children;
-        else {
-          level.loading = true;
-          Promise.resolve().then(level.entry.children).then(items => {
-            level.items = items;
-          }).catch(() => {
-            level.error = "Could not load this directory.";
-          }).finally(() => {
-            level.loading = false;
-            if (dialog.open && level === current()) {
-              const focusedCrumb = path.contains(document.activeElement);
-              render();
-              if (focusedCrumb) list.focus({preventScroll: true});
-            }
-          });
+      renderBrowse();
+      list.focus({preventScroll: true});
+      if (!level.items && !level.failed) load(level.entry)?.then(() => {
+        if (dialog.open && !search && level === current()) {
+          const focusedCrumb = path.contains(document.activeElement);
+          renderBrowse();
+          if (focusedCrumb) list.focus({preventScroll: true});
         }
-      }
-      list.scrollTop = 0;
-      render();
-      if (focus) list.focus({preventScroll: true});
+      });
     }
 
     function goBack(depth = stack.length - 2) {
       if (depth < 0) return;
+      current().scroll = list.scrollTop;
       stack.length = depth + 1;
       show();
     }
 
     function activate(entry, browse) {
       if (!entry) return;
-      if (entry.children && (browse || !entry.open)) {
+      if (entry.children && (browse || !entry.open) && !search) {
+        current().scroll = list.scrollTop;
         stack.push(frame(entry));
         show();
       } else if (entry.open) {
@@ -341,31 +439,125 @@
       }
     }
 
-    list.addEventListener("keydown", event => {
+    function renderFind() {
+      const terms = directoryWords(input.value);
+      const previous = search.moved ? options[search.selected]?.entry : null;
+      const previousRow = list.children[search.selected];
+      const rowHeight = previousRow?.offsetHeight || 0;
+      const previousIndex = search.selected;
+      const matches = terms.length ? search.entries.map(hit => ({...hit, score: directoryMatch(terms, hit)}))
+        .filter(hit => Number.isFinite(hit.score))
+        .sort((a, b) => a.score - b.score || a.entry.label.localeCompare(b.entry.label)) : [];
+      search.selected = Math.max(0, previous ? matches.findIndex(hit => hit.entry === previous) : 0);
+      const message = !terms.length ? "" : search.loading ? "Searching…" : search.failed ?
+        "Some directories could not be searched." : !matches.length ? "No matching destinations." : "";
+      renderList(matches, {label: "Destinations", message, loading: search.loading && !!terms.length,
+        scroll: previous ? list.scrollTop + (search.selected - previousIndex) * rowHeight : 0});
+    }
+
+    async function indexFind(run, rootDepth) {
+      const pending = [];
+      function collect(entry, ancestors, words) {
+        const nextWords = [...words, directoryWords([entry.label, ...(entry.keywords || [])].join(" "))];
+        if (entry.open) run.entries.push({entry, ancestors, words: nextWords});
+        if (!entry.children) return;
+        const nextAncestors = [...ancestors, entry];
+        const state = frame(entry);
+        if (state.items) state.items.forEach(child => collect(child, nextAncestors, nextWords));
+        else pending.push({entry, ancestors: nextAncestors, words: nextWords});
+      }
+      const root = stack[rootDepth].entry;
+      collect(root, [], []);
+      while (pending.length && search === run && dialog.open) {
+        const {entry, ancestors, words} = pending.shift();
+        renderFind();
+        await load(entry);
+        if (search !== run || !dialog.open) return;
+        const state = frame(entry);
+        if (state.failed) run.failed = true;
+        else state.items.forEach(child => collect(child, ancestors, words));
+      }
+      run.loading = false;
+      if (search === run && dialog.open) renderFind();
+    }
+
+    function setFind(active) {
+      input.hidden = !active;
+      path.hidden = active;
+      browseKeys.hidden = active;
+      findKeys.hidden = !active;
+      find.querySelector("span").textContent = active ? "Browse" : "Find";
+      find.querySelector("kbd").textContent = active ? "Esc" : "f";
+      if (active) {
+        current().scroll = list.scrollTop;
+        search = {entries: [], loading: true, selected: 0, moved: false};
+        list.removeAttribute("aria-activedescendant");
+        list.tabIndex = -1;
+        input.value = "";
+        retry.hidden = openHere.hidden = true;
+        input.focus({preventScroll: true});
+        void indexFind(search, Math.min(stack.length - 1, 1));
+      } else {
+        search = null;
+        input.removeAttribute("aria-activedescendant");
+        list.tabIndex = 0;
+        show();
+      }
+    }
+
+    function move(event) {
+      const view = search || current();
+      const steps = {j: 1, k: -1, ArrowDown: 1, ArrowUp: -1};
+      const step = steps[event.key];
+      if ((search && ["j", "k", "Home", "End"].includes(event.key)) || (!step && !["Home", "End"].includes(event.key))) return false;
+      if (search) search.moved = true;
+      highlight(step ? view.selected + step : event.key === "Home" ? 0 : options.length - 1);
+      return true;
+    }
+
+    dialog.addEventListener("keydown", event => {
       if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
-      const level = current();
-      const entry = level.items?.[level.selected];
+      if (event.key === "Escape" && search) {
+        event.preventDefault();
+        setFind(false);
+        return;
+      }
+      if (event.target !== (search ? input : list)) return;
+      if (move(event)) {
+        event.preventDefault();
+        return;
+      }
+      const entry = options[(search || current()).selected]?.entry;
       switch (event.key) {
-        case "h": case "ArrowLeft": goBack(); break;
-        case "j": case "ArrowDown": highlight(level.selected + 1); break;
-        case "k": case "ArrowUp": highlight(level.selected - 1); break;
-        case "l": case "ArrowRight": if (!event.repeat) activate(entry, true); break;
+        case "f": if (search) return; setFind(true); break;
+        case "h": case "ArrowLeft": if (search) return; goBack(); break;
+        case "l": case "ArrowRight": if (search) return; if (!event.repeat) activate(entry, true); break;
         case "Enter": if (!event.repeat) activate(entry, false); break;
-        case "Home": highlight(0); break;
-        case "End": highlight(list.children.length - 1); break;
         default: return;
       }
       event.preventDefault();
     });
+    input.oninput = () => {
+      search.moved = false;
+      renderFind();
+    };
+    find.onclick = () => setFind(!search);
     openHere.onclick = () => activate(current().entry, false);
-    retry.onclick = () => { current().error = null; show(); };
+    retry.onclick = () => {
+      current().failed = false;
+      current().promise = null;
+      show();
+    };
+    dialog.addEventListener("close", () => { if (!dialog.open) clearTimeout(previewTimer); });
 
     return function open(root, {branch = -1, selected = 0, rootSelected = Math.max(0, branch)} = {}) {
       if (dialog.open) return;
+      clearTimeout(previewTimer);
+      directories = new WeakMap();
       stack = [frame(root, rootSelected)];
       if (branch >= 0) stack.push(frame(root.children[branch], selected));
       openDialog(dialog);
-      show();
+      setFind(false);
     };
   }
 
