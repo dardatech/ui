@@ -579,6 +579,10 @@ input.reader-checkbox{margin:0;width:18px;height:18px}
 .desk-grip::before{content:"";display:block;width:1px;height:100%;background:var(--border);margin:auto}
 .desk-grip:is(:hover,:focus-visible,:active)::before{background:var(--accent);width:2px}
 .desk-row,.workbench .desk-row{display:flex;align-items:center;gap:10px;text-align:left;padding:11px 14px;width:100%;min-width:0;background:var(--bg);border:0;border-bottom:1px solid var(--border);border-radius:0;color:var(--text)}
+.desk-row:has(.desk-row-action){position:relative;isolation:isolate}
+.desk-row .desk-row-action{position:static}
+.desk-row .desk-row-action::after{content:"";position:absolute;inset:0;z-index:1}
+.desk-row:has(.desk-row-action) :is(input,label,a[href],button:not(.desk-row-action)){position:relative;z-index:2}
 .desk-row:hover{background:var(--sidebar)}
 .desk-row[aria-current=true]{background:color-mix(in srgb,var(--accent-soft) 64%,var(--bg));box-shadow:inset 3px 0 var(--accent)}
 .desk-row strong{font:600 15px/1.35 var(--desk-prose,system-ui);display:block}

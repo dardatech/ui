@@ -314,6 +314,21 @@ test("Console layout and palette switch independently and survive reload", async
   assert.notEqual(await style(".card","borderTopLeftRadius"), "0px");
 });
 
+test("reader rows open from their padding while checkboxes stay independent", async t => {
+  const page = await demo(t);
+  const row = page.locator(".desk-row");
+  const action = row.locator(".desk-row-action");
+  await action.evaluate(el => el.onclick = () => el.dataset.opened = "yes");
+  for (const width of [1120, 390]) {
+    await page.setViewportSize({width,height:860});
+    await action.evaluate(el => delete el.dataset.opened);
+    await row.getByRole("checkbox").click();
+    assert.equal(await action.getAttribute("data-opened"), null);
+    await row.click({position:{x:3,y:3}});
+    assert.equal(await action.getAttribute("data-opened"), "yes");
+  }
+});
+
 test("reader selection uses the same checkbox above and inside the list", async t => {
   const page = await demo(t);
   const master = page.getByRole("checkbox", {name:"Select loaded jobs"});

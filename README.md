@@ -80,7 +80,7 @@ Use a single button at the end of the reader toolbar and call `DardaUI.setReader
 
 Place a `.desk-undo` group in the reader's `.desk-bar`. Its first button undoes the latest action. Its second displays the count and opens history. Keep both buttons mounted and disabled at zero. Give each an accessible name since narrow layouts show only the glyph and count. For `.desk-undo-history`, use a div per action with a text container, optional `small` details and a button. The host handles timing and actions.
 
-Use `data-seen="true"` on a `.desk-row` to give a previously opened title regular weight.
+Add `.desk-row-action` to the primary button in a `.desk-row` to make the entire row clickable. Keep links, checkboxes and secondary buttons outside that button so they remain independent. Use `data-seen="true"` on a `.desk-row` to give a previously opened title regular weight.
 
 Call `DardaUI.bindTableSort(table, options)` on a populated table with one header row and body. Plain text column headers cycle through descending, ascending and the original order. Headers containing controls are left alone. The function returns a reset callback. Set `multiple: true` for Shift-click sorting. Save the `[name, direction]` pairs from `onChange(order)` and pass them back as `order` on refresh. The default comparison uses `data-sort-value`, a timestamp or the cell text. Use `value(row, name, index)` for numeric and domain-specific keys. Pass `rows` and `render(sorted)` to order a full dataset before paging.
 
