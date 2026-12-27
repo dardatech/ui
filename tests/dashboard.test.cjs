@@ -932,3 +932,20 @@ test("picker preserves saved effort, manual input and exact limit on mobile", as
     assert.equal(await input.getAttribute("aria-expanded"),"false");
   }
 });
+test("inspection sheet keeps its header and stacks operations on phones",async t=>{
+  const page=await demo(t);
+  await page.evaluate(()=>DardaUI.openDialog(document.querySelector("#worker-activity")));
+  const sheet=page.locator("#worker-activity");
+  for(const width of [1100,360]){
+    await page.setViewportSize({width,height:600});
+    const [first,second]=await sheet.locator(".sheet-pair>section").evaluateAll(nodes=>nodes.map(n=>n.offsetTop));
+    assert.equal(first===second,width===1100);
+    assert.ok(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  }
+  assert.ok(await sheet.evaluate(el=>{
+    const head=el.querySelector("header"),top=head.getBoundingClientRect().top;
+    el.lastElementChild.style.height="1200px";
+    el.scrollTop=300;
+    return el.scrollTop===300&&head.getBoundingClientRect().top===top;
+  }));
+});

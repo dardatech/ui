@@ -115,3 +115,4 @@ DardaUI.mountChoiceChips(document.querySelector("#worker-labels"), {
   label: "Labels", addLabel: "New label", options: ["Export", "Indexing"], selected: ["Indexing"],
   key: value => value.toLowerCase(), maxLength: 80,
 });
+document.querySelector("#inspect-activity").onclick=()=>DardaUI.openDialog(document.querySelector("#worker-activity"));

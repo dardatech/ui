@@ -4,6 +4,8 @@ Shared browser assets for service dashboards. The first consumer is Docsrc. Use 
 
 ## Add it to a service
 
+For a frequently updated dialog, use `dialog.inspection-sheet` with a sticky `.sheet-head`, two `.sheet-block` sections in a `.sheet-pair` and optional `details.disclosure.sheet-fold` rows. The pair stacks at narrow widths. The service owns progress data, scroll position and disclosure state. See Worker activity in the example.
+
 1. Pin this public repository as an HTTPS Git submodule. Run `git submodule update --init --recursive` and package only `assets/` including notices and fonts. Serve that directory from the installed application. Never mount the checkout or follow the upstream branch at runtime.
 2. Serve the assets over the service’s own origin. Use `text/css` for CSS, `text/javascript` for JavaScript, and `font/woff2` for fonts. Load `ui.css` first, `dashboard.css` second, then the service stylesheet. Add `dashboard.js` before the service script when using the controllers. For a small surface such as a browser-extension popup, `ui.css` works on its own.
 3. Adapt [the standalone dashboard](examples/dashboard.html) and [its initialization script](examples/dashboard.js). Give every form control a label, maintain `aria-current` or `aria-pressed` in your router, and keep the skip link and focusable content target. The service owns its routes, data loading, and actions.

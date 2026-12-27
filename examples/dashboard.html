@@ -167,10 +167,19 @@
     </div>
     </footer>
   </dialog>
+  <dialog id="worker-activity" class="inspection-sheet" aria-labelledby="activity-heading">
+    <header class="sheet-head"><h3 id="activity-heading">Worker activity</h3></header>
+    <div class="sheet-pair">
+      <section class="sheet-block"><div class="sheet-title"><h4>Worker</h4></div><strong class="sheet-value">local-01</strong></section>
+      <section class="sheet-block"><div class="sheet-title"><h4>Batch size</h4></div><strong class="sheet-value">8</strong></section>
+    </div>
+    <div class="sheet-block"><details class="disclosure sheet-fold"><summary>Recent batches <small>1 completed</small></summary>8 documents indexed.</details></div>
+  </dialog>
   <dialog id="worker-details" aria-labelledby="worker-heading">
     <h3 id="worker-heading">Worker details</h3>
     <dl class="detail-list"><dt>Worker</dt><dd>local-01</dd><dt>Batch size</dt><dd>8</dd></dl>
     <label>Run notes <textarea class="fit-textarea" rows="3" placeholder=" ">The worker refreshes the index in batches of eight. Jobs already queued can continue during an export.</textarea></label>
+    <button type="button" id="inspect-activity">Inspect activity</button>
     <fieldset id="worker-labels"></fieldset>
   </dialog>
 </body>
