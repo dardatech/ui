@@ -763,6 +763,41 @@
     button.replaceChildren(svg);
   }
 
+  // Only a fresh gesture at an edge can turn the page. Leave scrolling native.
+  function bindReaderSwipe(panel, current, move) {
+    const win = panel.ownerDocument.defaultView;
+    const atTop = () => panel.scrollTop <= 1;
+    const atBottom = () => panel.scrollHeight - panel.clientHeight - panel.scrollTop <= 1;
+    let start;
+    panel.addEventListener("touchstart", event => {
+      start = null;
+      const item = current();
+      if (!item || event.touches.length !== 1 || (!atTop() && !atBottom()) ||
+          event.target.closest("button,input,textarea,select,summary,video,audio,[contenteditable],[role=slider]")) return;
+      for (let node = event.target; node && node !== panel; node = node.parentElement) {
+        if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(win.getComputedStyle(node).overflowY)) return;
+      }
+      const {clientX, clientY, identifier} = event.touches[0];
+      start = {item, clientX, clientY, identifier, top:atTop(), bottom:atBottom()};
+    }, {passive:true});
+    panel.addEventListener("touchcancel", () => { start = null; }, {passive:true});
+    panel.addEventListener("touchend", async event => {
+      const from = start;
+      start = null;
+      if (!from || event.touches.length || current() !== from.item || !win.getSelection().isCollapsed) return;
+      const touch = event.changedTouches[0];
+      if (touch.identifier !== from.identifier) return;
+      const dy = from.clientY - touch.clientY;
+      if (Math.abs(dy) < 64 || Math.abs(dy) < 1.5 * Math.abs(from.clientX - touch.clientX)) return;
+      if (dy > 0 ? !from.bottom || !atBottom() : !from.top || !atTop()) return;
+      const step = Math.sign(dy);
+      await move(step);
+      const next = current();
+      if (next && next !== from.item && !win.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        next.animate([{translate:"0 " + step * 24 + "px"}, {translate:"0 0"}], {duration:220, easing:"ease-out"});
+    }, {passive:true});
+  }
+
   // Pointer and keyboard resizing share the same bounds and storage format.
   function bindSplitPane(container, handle, storageKey) {
     const win = container.ownerDocument.defaultView;
@@ -1170,5 +1205,5 @@
       renderModelCatalog,updateModelCatalogHints,loadCodexCatalog,reasoningLabel,remove,destroy};
   }
 
-  window.DardaUI = Object.freeze({createModelPickers, choiceSlider, powersOfTwo, bindTableSort, renderTableTree, bindSplitPane, setReaderFullscreen, mountAppearance, bindSectionPicker, bindTabVisibility, bindDisclosure, bindSearchSuggestions, bindDirectoryBrowser, openDialog, closeDialogs, createMeter, updateMeter, fitTextarea, mountChoiceChips, shortcutFromEvent, captureViewScroll, restoreViewScroll});
+  window.DardaUI = Object.freeze({createModelPickers, choiceSlider, powersOfTwo, bindTableSort, renderTableTree, bindSplitPane, bindReaderSwipe, setReaderFullscreen, mountAppearance, bindSectionPicker, bindTabVisibility, bindDisclosure, bindSearchSuggestions, bindDirectoryBrowser, openDialog, closeDialogs, createMeter, updateMeter, fitTextarea, mountChoiceChips, shortcutFromEvent, captureViewScroll, restoreViewScroll});
 })();

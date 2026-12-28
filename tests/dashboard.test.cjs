@@ -949,3 +949,32 @@ test("inspection sheet keeps its header and stacks operations on phones",async t
     return el.scrollTop===300&&head.getBoundingClientRect().top===top;
   }));
 });
+
+test("mobile reader swipes navigate only from the matching scroll edge", async t => {
+  const page = await demo(t);
+  const panel = page.locator("#job-body");
+  const paper = panel.locator(".desk-paper");
+  const swipe = (dy, dx = 0) => panel.evaluate((el, [dy,dx]) => {
+    const fire = (type, x, y) => {
+      const touch = new Touch({identifier:1, target:el, clientX:x, clientY:y});
+      el.dispatchEvent(new TouchEvent(type, {touches:type==="touchstart"?[touch]:[], changedTouches:[touch]}));
+    };
+    fire("touchstart", 100, 200);
+    fire("touchend", 100 + dx, 200 + dy);
+  }, [dy,dx]);
+  await swipe(-100);
+  assert.equal(await paper.textContent(), "All records exported.");
+  await page.setViewportSize({width:390,height:800});
+  await panel.evaluate(el => el.style.maxHeight = "400px");
+  await paper.evaluate(el => el.style.minHeight = "1600px");
+  await swipe(-100);
+  assert.equal(await paper.textContent(), "All records exported.");
+  await panel.evaluate(el => el.scrollTop = el.scrollHeight);
+  await swipe(-30);
+  await swipe(-90, 120);
+  assert.equal(await paper.textContent(), "All records exported.");
+  await swipe(-100);
+  assert.equal(await paper.textContent(), "Export verified.");
+  await swipe(100);
+  assert.equal(await paper.textContent(), "All records exported.");
+});

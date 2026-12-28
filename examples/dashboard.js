@@ -41,6 +41,21 @@ for (const button of document.querySelectorAll("#inspect, #inspect-index-job")) 
   button.addEventListener("click", () => DardaUI.openDialog(document.querySelector("#worker-details")));
 }
 
+const jobReader = document.querySelector("#job-body");
+const jobPages = ["All records exported.", "Export verified."];
+let jobIndex = 0;
+DardaUI.bindReaderSwipe(jobReader,
+  () => matchMedia("(max-width:780px)").matches ? jobReader.querySelector(".desk-paper") : null,
+  step => {
+    if (!jobPages[jobIndex + step]) return;
+    jobIndex += step;
+    const paper = jobReader.querySelector(".desk-paper");
+    const next = paper.cloneNode(false);
+    next.textContent = jobPages[jobIndex];
+    paper.replaceWith(next);
+    jobReader.querySelector(".desk-bar span").textContent = (jobIndex + 1) + " / 2";
+    jobReader.scrollTop = 0;
+  });
 DardaUI.bindSplitPane(document.querySelector("#inbox"), document.querySelector(".desk-grip"), "example-width");
 
 DardaUI.bindTableSort(document.querySelector(".table-scroll table"));
