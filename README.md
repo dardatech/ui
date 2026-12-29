@@ -39,7 +39,7 @@ Server-rendered pages can use an `h1` in `.page-heading` and an `h2` directly in
 
 Use `.card-grid` for groups of dashboard tiles. Put cards directly in the grid in reading order. Paired cards share a row height, an unpaired last card spans both columns, and narrow screens stack cards at full width. Use the native `hidden` attribute or omit unavailable cards so the layout closes up automatically. Place independently full-width panels outside the grid, and let the grid own card positioning and spacing.
 
-For a busy queue, wrap the search field in `.queue-query` inside `.queue-search`. Follow it with the submit button and a `.queue-tools` row for filters, the matching count and an optional right-aligned `.queue-actions` group. Put `.search-facets` before `.search-suggestions-field` inside the query. Each facet can use a span containing an edit button and a remove button. The facets wrap above the input when space runs short.
+For a busy queue, wrap the search field in `.queue-query` inside `.queue-search`. Follow it with the submit button and a `.queue-tools` row for filters, the matching count and an optional right-aligned `.queue-actions` group. Put `.search-facets` before `.search-suggestions-field` inside the query. Each facet can use a span containing an edit button and a remove button. The facets wrap above the input when space runs short. For optional status information, put `.queue-filter-summary` last inside the filter panel. It spans the full row. Group each label and value in a `div` inside a `dl`.
 
 ## Browser API
 

@@ -53,6 +53,13 @@
             <div class="toolbar filter-form queue-filter-options" id="job-filters" hidden>
               <label>Status <select name="status"><option value="">All statuses</option><option value="running">Running</option></select></label>
               <button type="submit" class="quiet">Apply filters</button>
+              <div class="queue-filter-summary">
+                <dl>
+                  <div><dt>Jobs</dt><dd>2 / 100</dd></div>
+                  <div><dt>Storage</dt><dd>120 MiB / 1 GiB</dd></div>
+                  <div><dt>Overflow</dt><dd>Remove completed jobs first</dd></div>
+                </dl>
+              </div>
             </div>
           </form>
           <div id="worker-progress"></div>

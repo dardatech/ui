@@ -500,6 +500,10 @@ test("queue tools stay below the full search row when filters expand", async t =
     await trigger.click();
     assert.equal(await panel.isVisible(), true);
     assert.deepEqual(await layout(), closed);
+    const summary = await panel.locator(".queue-filter-summary").boundingBox();
+    const apply = await panel.locator("button").boundingBox();
+    assert.ok(summary.y >= apply.y + apply.height);
+    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth));
     const [input, submit, filters] = closed;
     const bounds = await row.boundingBox();
     assert.equal(input.x, bounds.x);
