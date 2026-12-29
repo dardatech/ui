@@ -130,6 +130,72 @@
     return setExpanded;
   }
 
+  // Bind multiple presentations of a row to the same source checkbox.
+  function createRangeSelection(getBoxes, apply) {
+    let anchor = null;
+    function reset() { anchor = null; }
+    function bind(box, source = box) {
+      let extend = false;
+      box.addEventListener("click", event => { extend = event.shiftKey; });
+      box.addEventListener("change", event => {
+        const boxes = Array.from(getBoxes()).filter(item => !item.disabled);
+        const end = boxes.indexOf(source);
+        const start = extend ? boxes.indexOf(anchor) : -1;
+        extend = false;
+        if (end < 0) return;
+        if (start < 0) anchor = source;
+        const range = start < 0 ? [source] : boxes.slice(Math.min(start, end), Math.max(start, end) + 1);
+        apply(range, box.checked, event);
+      });
+    }
+    return {bind, reset};
+  }
+
+  function mountQueueSearch(panel, {prefix, label, scope = "", placeholder = "", maxLength, actions}) {
+    const row = panel.ownerDocument.createElement("div");
+    row.className = "queue-search";
+    const query = append(row, "div");
+    query.className = "queue-query";
+    const name = scope ? scope + " search" : "Search";
+    const facets = Object.assign(append(query, "div"), {
+      id: prefix + "-facets", className: "search-facets", hidden: true,
+    });
+    facets.setAttribute("role", "group");
+    facets.setAttribute("aria-label", name + " filters");
+    const field = append(query, "div");
+    field.className = "search-suggestions-field";
+    append(field, "label", label).htmlFor = prefix + "-keyword";
+    const input = Object.assign(append(field, "input"), {
+      id: prefix + "-keyword", type: "search", autocomplete: "off", placeholder,
+    });
+    if (maxLength != null) input.maxLength = maxLength;
+    const suggestions = Object.assign(append(field, "ul"), {
+      id: prefix + "-suggestions", className: "search-suggestions", hidden: true,
+    });
+    suggestions.setAttribute("aria-label", name + " suggestions");
+    Object.assign(append(row, "button", "Search"), {type: "submit", className: "primary"});
+
+    const tools = append(row, "div");
+    tools.className = "queue-tools";
+    const toggle = Object.assign(append(tools, "button", "Filters"), {
+      id: prefix + "-filter-toggle", type: "button", className: "disclosure-trigger queue-filter-toggle",
+    });
+    toggle.setAttribute("aria-controls", panel.id);
+    toggle.setAttribute("aria-expanded", String(!panel.hidden));
+    const clear = Object.assign(append(tools, "button", "Clear filters"), {
+      id: prefix + "-clear-filters", type: "button", className: "quiet", hidden: true,
+    });
+    const summary = append(tools, "div");
+    summary.className = "queue-summary";
+    const count = Object.assign(append(summary, "span"), {
+      id: prefix + "-match-count", className: "muted search-result-count",
+    });
+    count.setAttribute("role", "status");
+    if (actions) tools.append(actions);
+    panel.before(row);
+    return {input, suggestions, facets, clear, count, toggle, setExpanded: bindDisclosure(toggle, panel)};
+  }
+
   function bindSearchSuggestions(input, list, {suggest, choose, tabComplete = false}) {
     let matches = [], active = -1;
     input.setAttribute("role", "combobox");
@@ -1205,5 +1271,5 @@
       renderModelCatalog,updateModelCatalogHints,loadCodexCatalog,reasoningLabel,remove,destroy};
   }
 
-  window.DardaUI = Object.freeze({createModelPickers, choiceSlider, powersOfTwo, bindTableSort, renderTableTree, bindSplitPane, bindReaderSwipe, setReaderFullscreen, mountAppearance, bindSectionPicker, bindTabVisibility, bindDisclosure, bindSearchSuggestions, bindDirectoryBrowser, openDialog, closeDialogs, createMeter, updateMeter, fitTextarea, mountChoiceChips, shortcutFromEvent, captureViewScroll, restoreViewScroll});
+  window.DardaUI = Object.freeze({createModelPickers, choiceSlider, powersOfTwo, bindTableSort, renderTableTree, bindSplitPane, bindReaderSwipe, setReaderFullscreen, mountAppearance, bindSectionPicker, bindTabVisibility, bindDisclosure, createRangeSelection, mountQueueSearch, bindSearchSuggestions, bindDirectoryBrowser, openDialog, closeDialogs, createMeter, updateMeter, fitTextarea, mountChoiceChips, shortcutFromEvent, captureViewScroll, restoreViewScroll});
 })();

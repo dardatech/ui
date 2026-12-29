@@ -335,6 +335,7 @@ test("reader selection uses the same checkbox above and inside the list", async 
   const item = page.getByRole("checkbox", {name:"Select Daily export"});
   for (const layout of ["standard", "console"]) {
     await page.locator("#layout").selectOption(layout);
+    await page.evaluate(() => document.fonts.ready);
     for (const width of [1120, 390]) {
       await page.setViewportSize({width,height:860});
       const top = await master.boundingBox(), row = await item.boundingBox();
@@ -450,6 +451,37 @@ test("compact shell gives the workspace more room and keeps quiet navigation usa
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
 
+test("Shift selection follows current row order, skips disabled rows and resets", async t => {
+  const page = await demo(t);
+  await page.evaluate(() => {
+    const list = document.querySelector("#inbox .desk-list");
+    const boxes = Array.from({length: 5}, () => {
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.className = "range-test";
+      list.append(box);
+      return box;
+    });
+    boxes[2].disabled = true;
+    const selection = DardaUI.createRangeSelection(() => boxes, (range, checked) => {
+      for (const box of range) box.checked = checked;
+    });
+    for (const box of boxes) selection.bind(box);
+    document.querySelector("#select-jobs").addEventListener("change", selection.reset);
+  });
+  const boxes = page.locator(".range-test");
+  const states = () => boxes.evaluateAll(items => items.map(box => box.checked));
+  await boxes.last().click();
+  await boxes.first().click({modifiers:["Shift"]});
+  assert.deepEqual(await states(), [true, true, false, true, true]);
+  await boxes.nth(1).click();
+  await boxes.last().click({modifiers:["Shift"]});
+  assert.deepEqual(await states(), [true, false, false, false, false]);
+  await page.locator("#select-jobs").click();
+  await boxes.last().click({modifiers:["Shift"]});
+  assert.deepEqual(await states(), [true, false, false, false, true]);
+});
+
 test("queue tools stay below the full search row when filters expand", async t => {
   const page = await demo(t);
   for (const width of [1120, 320]) {
@@ -457,6 +489,8 @@ test("queue tools stay below the full search row when filters expand", async t =
     const row = page.locator(".queue-search");
     const trigger = row.getByRole("button", {name:"Filters"});
     const panel = page.locator("#job-filters");
+    assert.equal(await trigger.getAttribute("aria-controls"), "job-filters");
+    assert.equal(await row.locator(".queue-tools").getByRole("status").innerText(), "2 jobs");
     const layout = () => row.evaluate(el => Array.from(el.querySelectorAll("input,button"), control => {
       const {x, y, width, height} = control.getBoundingClientRect();
       return {x, y, width, height};
@@ -484,10 +518,9 @@ test("queue facets wrap without pushing search or actions out of view", async t 
   const page = await demo(t);
   const row = page.locator(".queue-search");
   await row.evaluate(el => {
-    const facets = document.createElement("div");
-    facets.className = "search-facets";
+    const facets = el.querySelector(".queue-query > #job-facets");
+    facets.hidden = false;
     facets.innerHTML = "<span><button>type:job</button><button>×</button></span>";
-    el.querySelector(".queue-query").prepend(facets);
     el.querySelector(".queue-tools").insertAdjacentHTML("beforeend",
       '<div class="queue-actions"><button>Retry failed jobs</button><button>Run again</button></div>');
   });

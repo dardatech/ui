@@ -9,7 +9,9 @@ DardaUI.bindSectionPicker(document.querySelector(".section-picker"), {
   controls: document.querySelector(".workspace-controls"),
   mobileHost: document.querySelector("#mobile-controls"),
 });
-DardaUI.bindDisclosure(document.querySelector("#job-filter-toggle"), document.querySelector("#job-filters"));
+const jobSearch = DardaUI.mountQueueSearch(document.querySelector("#job-filters"), {prefix: "job", label: "Keyword"});
+jobSearch.input.name = "keyword";
+jobSearch.count.textContent = "2 jobs";
 const browseSections = DardaUI.bindDirectoryBrowser(document.querySelector("#section-directory"), {searchAll: true});
 const destination = (label, target) => ({
   label,
@@ -26,15 +28,14 @@ document.querySelector("#browse-sections").onclick = () => browseSections({
     children: [destination("Overview", "workspace"), destination("Recent jobs", "recent")],
   }, destination("Appearance", "appearance-options")],
 }, {branch: 0});
-const jobKeyword = document.querySelector("#job-keyword");
-DardaUI.bindSearchSuggestions(jobKeyword, document.querySelector("#job-suggestions"), {
+DardaUI.bindSearchSuggestions(jobSearch.input, jobSearch.suggestions, {
   tabComplete: true,
   suggest: term => [
     {label:"Daily export", detail:"Job"},
     {label:"Index refresh", detail:"Job"},
     {label:"Running", detail:"Status"},
   ].filter(choice => choice.label.toLowerCase().includes(term.toLowerCase())),
-  choose: choice => { jobKeyword.value = choice.label; },
+  choose: choice => { jobSearch.input.value = choice.label; },
 });
 DardaUI.createMeter(document.querySelector("#worker-progress"), "Index refresh", 5, 8);
 for (const button of document.querySelectorAll("#inspect, #inspect-index-job")) {
@@ -86,9 +87,18 @@ DardaUI.bindTableSort(groups, {
 const readerToggle = document.querySelector("#reader-fullscreen");
 const inbox = document.querySelector("#inbox");
 const selectJobs = document.querySelector("#select-jobs");
-const selectExport = document.querySelector("#select-export");
-selectJobs.onchange = () => { selectExport.checked = selectJobs.checked; };
-selectExport.onchange = () => { selectJobs.checked = selectExport.checked; };
+const jobBoxes = [...document.querySelectorAll("#inbox .desk-row .reader-checkbox")];
+function selectRange(boxes, checked) {
+  for (const box of boxes) box.checked = checked;
+  selectJobs.checked = jobBoxes.every(box => box.checked);
+  selectJobs.indeterminate = !selectJobs.checked && jobBoxes.some(box => box.checked);
+}
+const jobSelection = DardaUI.createRangeSelection(() => jobBoxes, selectRange);
+for (const box of jobBoxes) jobSelection.bind(box);
+selectJobs.onchange = () => {
+  jobSelection.reset();
+  selectRange(jobBoxes, selectJobs.checked);
+};
 const readerProgress = DardaUI.createMeter(inbox.querySelector(".reader-task-header"), "Export in progress", 0, null);
 readerProgress.classList.add("meter-strip");
 function focusReader(full) {
