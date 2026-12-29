@@ -450,7 +450,7 @@ test("compact shell gives the workspace more room and keeps quiet navigation usa
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
 
-test("the queue filter trigger stays in the search row when expanded", async t => {
+test("queue tools stay below the full search row when filters expand", async t => {
   const page = await demo(t);
   for (const width of [1120, 320]) {
     await page.setViewportSize({width,height:890});
@@ -466,12 +466,44 @@ test("the queue filter trigger stays in the search row when expanded", async t =
     await trigger.click();
     assert.equal(await panel.isVisible(), true);
     assert.deepEqual(await layout(), closed);
-    assert.equal(closed[0].y, closed[2].y);
-    assert.equal(closed[0].height, closed[2].height);
+    const [input, submit, filters] = closed;
+    const bounds = await row.boundingBox();
+    assert.equal(input.x, bounds.x);
+    assert.equal(submit.x + submit.width, bounds.x + bounds.width);
+    assert.equal(input.y, submit.y);
+    assert.equal(input.height, submit.height);
+    assert.ok(filters.y >= input.y + input.height);
     await trigger.click();
     await trigger.press("Tab");
     const jobs = page.getByRole("region", {name:"Recent jobs"});
     assert.ok(await jobs.evaluate(node => node === document.activeElement && getComputedStyle(node).outlineStyle === "solid"));
+  }
+});
+
+test("queue facets wrap without pushing search or actions out of view", async t => {
+  const page = await demo(t);
+  const row = page.locator(".queue-search");
+  await row.evaluate(el => {
+    const facets = document.createElement("div");
+    facets.className = "search-facets";
+    facets.innerHTML = "<span><button>type:job</button><button>×</button></span>";
+    el.querySelector(".queue-query").prepend(facets);
+    el.querySelector(".queue-tools").insertAdjacentHTML("beforeend",
+      '<div class="queue-actions"><button>Retry failed jobs</button><button>Run again</button></div>');
+  });
+  const facets = row.locator(".search-facets");
+  const input = row.locator("input");
+  assert.ok((await facets.boundingBox()).x < (await input.boundingBox()).x);
+  await facets.evaluate(el => {
+    el.innerHTML = el.innerHTML.repeat(12);
+    el.firstChild.firstChild.textContent = "name:" + "x".repeat(100);
+  });
+  for (const width of [1120, 390, 320]) {
+    await page.setViewportSize({width,height:800});
+    const chips = await facets.boundingBox();
+    assert.ok((await input.boundingBox()).y >= chips.y + chips.height);
+    assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth &&
+      Array.from(el.querySelectorAll(".queue-actions,.search-facets")).every(group => group.scrollWidth <= group.clientWidth)));
   }
 });
 
