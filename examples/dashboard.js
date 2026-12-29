@@ -9,6 +9,7 @@ DardaUI.bindSectionPicker(document.querySelector(".section-picker"), {
   controls: document.querySelector(".workspace-controls"),
   mobileHost: document.querySelector("#mobile-controls"),
 });
+DardaUI.bindTabVisibility(document.querySelector(".dashboard-tabs"));
 const jobSearch = DardaUI.mountQueueSearch(document.querySelector("#job-filters"), {prefix: "job", label: "Keyword"});
 jobSearch.input.name = "keyword";
 jobSearch.count.textContent = "2 jobs";

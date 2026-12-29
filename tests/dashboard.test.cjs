@@ -1047,3 +1047,65 @@ test("mobile reader swipes navigate only from the matching scroll edge", async t
   await swipe(100);
   assert.equal(await paper.textContent(), "All records exported.");
 });
+
+test("linked dashboard tabs use the same controls as workbench buttons", async t => {
+  const page = await demo(t);
+  await page.evaluate(() => {
+    document.documentElement.classList.add("workbench");
+    document.querySelector("main").innerHTML = ["desk-tabs","dashboard-tabs"].map(kind =>
+      `<div><nav class="${kind}"><button aria-pressed="true">Active</button><button aria-pressed="false">Idle</button></nav>
+        <nav class="${kind}"><a class="action-link" href="?a" aria-current="page">Active</a><a class="action-link" href="?b">Idle</a></nav></div>`
+    ).join("") + '<div class="rendered-markdown"><blockquote>Quoted post</blockquote></div>';
+  });
+  for (const width of [1120,390]) {
+    await page.setViewportSize({width,height:780});
+    for (const layout of ["default","console"]) {
+      const pairs = await page.evaluate(async mode => {
+        document.documentElement.dataset.dashboardLayout = mode;
+        await document.fonts.ready;
+        const style = el => {
+          const css = getComputedStyle(el);
+          return ["fontFamily","fontSize","fontWeight","padding","backgroundColor","color","border","borderRadius","minHeight","boxShadow","lineHeight"].map(p => css[p]);
+        };
+        return Array.from(document.querySelectorAll("main nav"), row => Array.from(row.children,style));
+      },layout);
+      assert.deepEqual(pairs[1],pairs[0]);
+      assert.deepEqual(pairs[3],pairs[2]);
+      assert.ok(await page.locator("blockquote").evaluate(el => {
+        const css=getComputedStyle(el);
+        return css.borderInlineStartWidth===css.borderInlineEndWidth && css.boxShadow==="none";
+      }));
+    }
+  }
+});
+
+test("link navigation reveals the current page within a narrow row", async t => {
+  const page=await demo(t);
+  await page.setViewportSize({width:390,height:800});
+  const visible=await page.evaluate(() => {
+    document.documentElement.classList.add("workbench");
+    const row=document.createElement("nav");
+    row.className="desk-tabs";
+    row.innerHTML=Array.from({length:12},(_,i)=>
+      `<a class="action-link" href="?view=${i}">Document view ${i}</a>`).join("");
+    document.querySelector("main").prepend(row);
+    const last=row.lastElementChild;
+    last.setAttribute("aria-current","page");
+    DardaUI.bindTabVisibility(row)();
+    const item=last.getBoundingClientRect(), box=row.getBoundingClientRect();
+    return row.scrollLeft > 0 && row.scrollWidth>row.clientWidth && item.right<=box.right+1 && item.left>=box.left-1;
+  });
+  assert.ok(visible);
+});
+
+test("section links track browser history without changing page tabs", async t => {
+  const page = await demo(t);
+  const nav = page.getByRole("navigation", {name:"Overview shortcuts"});
+  const current = nav.locator("[aria-current=location]");
+  assert.equal(await current.innerText(), "Summary");
+  await nav.getByText("Jobs").click();
+  await nav.locator("[href='#recent'][aria-current=location]").waitFor();
+  await page.goBack();
+  await nav.locator("[href='#workspace'][aria-current=location]").waitFor();
+  assert.equal(await current.count(), 1);
+});

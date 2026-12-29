@@ -38,6 +38,11 @@
       </header>
       <main class="workspace-content dashboard-page" id="workspace" tabindex="-1">
         <div class="page-heading"><div><h1>Overview</h1><p class="muted">Job activity for the local worker</p></div><button type="button" class="primary" id="inspect">Inspect worker</button></div>
+        <nav class="dashboard-tabs" aria-label="Overview shortcuts">
+          <a class="action-link" href="#workspace" aria-current="location">Summary</a>
+          <a class="action-link" href="#recent">Jobs</a>
+          <a class="action-link" href="#appearance-options">Preferences</a>
+        </nav>
         <div class="metric-grid">
           <section class="metric-card" data-tone="good"><p class="metric-label">Completed</p><strong class="metric-value">42</strong><p class="muted">Today</p></section>
           <section class="metric-card" data-tone="warn"><p class="metric-label">Queued</p><strong class="metric-value">8</strong><p class="muted">Awaiting capacity</p></section>

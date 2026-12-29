@@ -110,11 +110,25 @@
   function bindTabVisibility(tabs) {
     function revealSelected() {
       if (tabs.scrollWidth <= tabs.clientWidth) return;
-      const selected = tabs.querySelector('[role="tab"][aria-selected="true"]');
+      const selected = tabs.querySelector('[aria-selected=true],[aria-pressed=true],[aria-current=page],[aria-current=location]');
       if (!selected) return;
       const strip = tabs.getBoundingClientRect(), tab = selected.getBoundingClientRect();
       if (tab.left < strip.left || tab.right > strip.right)
         tabs.scrollLeft += (tab.left + tab.right - strip.left - strip.right) / 2;
+    }
+    const initial = tabs.querySelector('a[aria-current=location]');
+    if (initial) {
+      const sections = Array.from(tabs.querySelectorAll('a[href^="#"]'));
+      function selectLocation() {
+        const current = sections.find(link => link.hash === location.hash) || initial;
+        for (const link of sections) {
+          if (link === current) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+        revealSelected();
+      }
+      window.addEventListener("hashchange", selectLocation);
+      selectLocation();
     }
     new ResizeObserver(revealSelected).observe(tabs);
     return revealSelected;

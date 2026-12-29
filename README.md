@@ -94,6 +94,8 @@ Call `DardaUI.bindTableSort(table, options)` on a populated table with one heade
 
 Sortable tables align values, status badges and leading text buttons with the header labels. Use `.table-cell-actions` on a cell with several buttons and `.table-compact-column` on the `col` for a narrow count or status column.
 
+Use `.desk-tabs` for workbench navigation and `.dashboard-tabs` for filters. Links to server-rendered views use `a.action-link` with `aria-current="page"` on the active view. They share styling and touch targets with the equivalent buttons. For in-page links, mark the initial section with `aria-current="location"`. Call `DardaUI.bindTabVisibility(nav)` once per row to reveal the current control on resize and follow section links through browser history.
+
 Wrap a `.dashboard-tabs[role=tablist]` and its refresh action in `.section-navigation` for sticky navigation. Call `DardaUI.bindTabVisibility(tabList)` once to keep the selected tab in view on resize. Call the returned function after changing `aria-selected`. An optional `.muted` timestamp hides on narrow screens. Set `data-stale="true"` on it to show a warning at every width.
 
 Place `.section-controls` inside `.section-tools` with a `.section-filter` group and optional `.section-actions`. Keep result counts in a following `.section-summary`.

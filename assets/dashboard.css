@@ -154,7 +154,7 @@
 :root[data-theme="terminal"] :is(h1,h2,h3,h4,.brand strong,.count-strip strong,.metric-value){letter-spacing:-.025em}
 :root[data-theme="terminal"] :is(.nav-group,.dashboard-section-label,.panel-stat-section>h4){text-transform:uppercase;letter-spacing:.045em}
 :root[data-theme="terminal"] :is(button,summary,label,.state-pill){font-weight:400}
-:root[data-theme="terminal"] :is(button.primary,.dashboard-tabs button:is([aria-selected=true],[aria-pressed=true])){font-weight:700}
+:root[data-theme="terminal"] :is(button.primary,.dashboard-tabs :is(button,a):is([aria-selected=true],[aria-pressed=true],[aria-current=page],[aria-current=location])){font-weight:700}
 :root[data-theme="terminal"] .rendered-markdown{line-height:1.45}
 :root[data-theme="terminal"][data-terminal-reading-font="plex-mono"]{--terminal-mono-reading-font:"IBM Plex Mono",var(--terminal-font)}
 :root[data-theme="terminal"]:is(
@@ -179,7 +179,7 @@
 :root[data-theme="terminal"] :is(input,textarea){caret-color:var(--accent)}
 :root[data-theme="terminal"] ::selection{background:var(--terminal-selection);color:var(--terminal-selection-text)}
 @media(max-width:600px){
-  :root[data-theme="terminal"] .dashboard-tabs button{padding-inline:6px}
+  :root[data-theme="terminal"] .dashboard-tabs :is(button,a){padding-inline:6px}
 }
 
 main{min-height:100vh}
@@ -376,12 +376,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow-y:auto
 .filter-form label{flex:1 1 145px;flex-direction:column;align-items:stretch}
 .filter-form button{align-self:end}
 .dashboard-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:fit-content;max-width:100%;padding:3px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-2)}
-.dashboard-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:transparent;border-color:transparent;color:var(--muted);min-height:35px;padding:6px 12px}
-.dashboard-tabs button:hover{color:var(--text);background:var(--surface-3);border-color:transparent}
-.dashboard-tabs button:is([aria-pressed=true],[aria-selected=true]){background:var(--accent-soft);color:var(--accent);font-weight:650}
+.dashboard-tabs :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:6px;background:transparent;border-color:transparent;color:var(--muted);min-height:35px;padding:6px 12px}
+.dashboard-tabs :is(button,a):hover{color:var(--text);background:var(--surface-3);border-color:transparent}
+.dashboard-tabs :is(button,a):is([aria-pressed=true],[aria-selected=true],[aria-current=page],[aria-current=location]){background:var(--accent-soft);color:var(--accent);font-weight:650}
 .section-navigation{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;position:sticky;top:var(--dashboard-header-height,var(--top-height));z-index:8;background:var(--bg);border-bottom:1px solid var(--border);padding-block:8px;margin-block:-8px 14px;min-width:0}
 :root .section-navigation>.dashboard-tabs[role=tablist]{position:relative;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;min-width:0}
-.section-navigation>.dashboard-tabs>button{flex:none;white-space:nowrap}
+.section-navigation>.dashboard-tabs>:is(button,a){flex:none;white-space:nowrap}
 .section-navigation>.muted{font-size:12px;white-space:nowrap;margin:0}
 @container(max-width:920px){.section-navigation>.muted{display:none}}
 .section-navigation>.muted[data-stale=true]{display:block;grid-row:2;grid-column:1/-1;white-space:normal;color:var(--warn)}
@@ -416,7 +416,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow-y:auto
 .rendered-markdown ul,.rendered-markdown ol{padding-left:24px}
 .rendered-markdown li{margin:3px 0}
 .rendered-markdown li>p{margin:3px 0 6px}
-.rendered-markdown blockquote{border-inline-start:2px solid var(--border-strong);padding:3px 0 3px 14px;color:var(--muted)}
+.rendered-markdown blockquote{padding:10px 14px;border-radius:var(--control-radius);background:var(--surface-2);color:var(--muted)}
+.rendered-markdown blockquote blockquote{background:var(--surface)}
 .rendered-markdown blockquote>*:last-child{margin-bottom:0}
 .rendered-markdown code{font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--surface-3);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
 .rendered-markdown pre{max-height:none;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px}
@@ -529,10 +530,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow-y:auto
   .workspace-content,.dashboard-page h2{scroll-margin-top:12px}
   .page-heading{margin-bottom:16px}
 }
-@media(max-width:480px){.metric-grid{gap:9px}.metric-card{padding:13px;min-height:125px}.metric-value{font-size:23px}.card,.rows>section,.detail:not(:empty){padding:14px}.form-grid{grid-template-columns:1fr}.detail-list{grid-template-columns:1fr;gap:2px}.detail-list dd{text-align:left;margin-bottom:8px}.dashboard-tabs button{font-size:12px}.dashboard-dialog{padding:16px}}
+@media(max-width:480px){.metric-grid{gap:9px}.metric-card{padding:13px;min-height:125px}.metric-value{font-size:23px}.card,.rows>section,.detail:not(:empty){padding:14px}.form-grid{grid-template-columns:1fr}.detail-list{grid-template-columns:1fr;gap:2px}.detail-list dd{text-align:left;margin-bottom:8px}.dashboard-tabs :is(button,a){font-size:12px}.dashboard-dialog{padding:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
-@media(max-width:600px){.dashboard-tabs button{padding-inline:8px}}
+@media(max-width:600px){.dashboard-tabs :is(button,a){padding-inline:8px}}
 
 /* Opt-in workbench. Chrome uses fixed-width text and reading surfaces use proportional text. */
 :root.workbench[data-theme]{
@@ -561,10 +562,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow-y:auto
 :root.workbench .nav-group{margin:18px 8px 5px;display:block;font-size:11px;text-transform:uppercase;letter-spacing:.085em;font-weight:500;color:var(--muted)}
 :root.workbench .nav-group::after{display:none}
 :root.workbench .sidebar-footer{gap:5px;padding:10px 6px 0}
-:root.workbench :is(button,select,input,textarea,summary){font-family:var(--desk-ui);font-size:13px}
-:root.workbench button:not(.primary,.danger,[aria-pressed=true],[aria-selected=true],:hover){border-color:var(--border)}
-:root.workbench button:not(.primary,.danger):hover:enabled{background:var(--surface-3);color:var(--text);border-color:var(--border-strong)}
-.workbench button{min-height:33px;padding:6px 10px;line-height:1.35}
+:root.workbench :is(button,a:where(.action-link),select,input,textarea,summary){font-family:var(--desk-ui);font-size:13px}
+:root.workbench :is(button,a:where(.action-link)):not(.primary,.danger,[aria-pressed=true],[aria-selected=true],[aria-current],:hover){border-color:var(--border)}
+:root.workbench :is(button:enabled,a.action-link):not(.primary,.danger):hover{background:var(--surface-3);color:var(--text);border-color:var(--border-strong)}
+.workbench :is(button,a:where(.action-link)){min-height:33px;padding:6px 10px;line-height:1.35}
 button.icon-button{display:inline-grid;place-content:center;min-inline-size:33px;padding:0}
 button.notice-link{
   min-height:0;padding:3px 6px;border:1px solid var(--border-strong);background:transparent;
@@ -574,15 +575,15 @@ button.notice-link:hover:enabled{color:var(--accent-hover)}
 .shortcut-actions button>.shortcut-hint{margin-inline-start:6px;font-size:11px}
 @media(max-width:780px){.shortcut-actions .shortcut-hint{display:none}}
 :root.workbench :is(input:not([type=checkbox],[type=radio],[type=range]),select){min-height:34px}
-:root.workbench :is(button,select):focus-visible{outline-offset:-2px}
+:root.workbench :is(button,a:where(.action-link),select):focus-visible{outline-offset:-2px}
 :root.workbench :is(.page-heading h1,h2,h3,h4,.source-title,.desk-prose){font-family:var(--desk-prose);font-weight:600;letter-spacing:-.015em}
 :root.workbench[data-theme] :is(.rendered-markdown,.reading-text,.desk-paper){font:400 var(--dashboard-reading-size)/1.56 var(--desk-prose);--markdown-measure:76ch;--markdown-paragraph-gap:.85em}
 :root.workbench .page-heading{margin-bottom:15px}
 :root.workbench :is(p.muted,.desk-caption){font-family:var(--desk-prose)}
 :root.workbench .card{padding:16px;border-radius:var(--radius)}
 :root.workbench :is(.dashboard-tabs,.desk-tabs){display:flex;gap:4px;flex-wrap:wrap;border:0;background:none;padding:0;align-items:center}
-:root.workbench :is(.dashboard-tabs,.desk-tabs) button{font-size:12px;min-height:32px;line-height:1.35;padding:6px 9px;border:1px solid var(--border);border-radius:5px;font-weight:400}
-:root.workbench :is(.dashboard-tabs,.desk-tabs) button:is([aria-selected=true],[aria-pressed=true]){color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 23%,var(--accent-soft))}
+:root.workbench :is(.dashboard-tabs,.desk-tabs) :is(button,a){font-size:12px;min-height:32px;line-height:1.35;padding:6px 9px;border:1px solid var(--border);border-radius:5px;font-weight:400}
+:root.workbench :is(.dashboard-tabs,.desk-tabs) :is(button,a):is([aria-selected=true],[aria-pressed=true],[aria-current=page],[aria-current=location]){color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 23%,var(--accent-soft))}
 :root.workbench :is(th,.desk-label){font:500 11.5px/1.45 var(--desk-ui);color:var(--muted);text-transform:uppercase;letter-spacing:.065em}
 :root.workbench kbd{font:11px var(--desk-ui);border:1px solid currentColor;opacity:.78;padding:1px 4px;border-radius:3px}
 .desk-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -765,10 +766,10 @@ input.reader-checkbox{margin:0;width:18px;height:18px}
   :root.workbench .workspace-content{padding:12px var(--workspace-gutter) 84px}
   :root.workbench .nav-group{margin:8px 0 3px}
   :root.workbench .dashboard-shortcuts{position:fixed;bottom:0;inset-inline:0;z-index:35;background:var(--sidebar);border-top:1px solid var(--border);padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px))}
-  :root.workbench :is(.dashboard-nav,.dashboard-tabs,.dashboard-shortcuts,.desk-tabs,.desk-bar,.desk-tools,.brand,.desk-grid) button{min-height:44px}
+  :root.workbench :is(.dashboard-nav,.dashboard-tabs,.dashboard-shortcuts,.desk-tabs,.desk-bar,.desk-tools,.brand,.desk-grid) :is(button,a.action-link){min-height:44px}
   :root.workbench .dashboard-nav a{min-height:44px}
   :root.workbench :is(.desk-tabs,.dashboard-tabs){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;max-width:100%}
-  :root.workbench :is(.desk-tabs,.dashboard-tabs)>button{flex:none}
+  :root.workbench :is(.desk-tabs,.dashboard-tabs)>:is(button,a){flex:none}
   :root.workbench .card{padding:12px}
   :root.workbench :is(input[type=search],textarea){font-size:16px}
   .workbench .desk-rail-toggle{display:none}
@@ -806,7 +807,7 @@ input.reader-checkbox{margin:0;width:18px;height:18px}
   & :is(.dashboard-nav,.dashboard-tabs,.desk-tabs,.dashboard-shortcuts,.desk-tools,.desk-bar,.page-heading) :is(a.action-link,button,select),
   & .dashboard-nav a{min-height:var(--console-control);padding:0 1ch;border-width:0}
   & .page-heading .muted{margin-block:0}
-  & :is(.dashboard-nav,.dashboard-shortcuts,.dashboard-tabs,.desk-tabs) [aria-current=page],
+  & :is(.dashboard-nav,.dashboard-shortcuts,.dashboard-tabs,.desk-tabs) :is([aria-current=page],[aria-current=location]),
   & :is(.dashboard-tabs,.desk-tabs) :is([aria-selected=true],[aria-pressed=true]){outline-offset:-2px}
   & :is(.toolbar,.desk-tools,.desk-bar,.page-heading,.panel-heading,.status-title){gap:0 1ch}
   & :is(.dashboard-inline-icon,.icon-label-button>.icon-label-button-icon){
@@ -832,7 +833,7 @@ input.reader-checkbox{margin:0;width:18px;height:18px}
   & .rendered-markdown :is(li,li>p){margin-block:0}
   & .rendered-markdown :is(ul,ol){padding-inline-start:3ch}
   & .rendered-markdown pre{padding:var(--console-line) 1ch}
-  & .rendered-markdown blockquote{padding:0 1ch;border:0;box-shadow:inset 2px 0 var(--border-strong)}
+  & .rendered-markdown blockquote{padding:0 1ch}
   & :is(.desk-grid,.table-scroll){--table-inset:1ch}
   & :is(.desk-grid,.table-scroll) :is(td,th){padding-block:0;border-block:0;vertical-align:middle}
   & .sortable-table{--table-label-padding:1ch;--table-label-inset:1ch}
@@ -867,12 +868,12 @@ input.reader-checkbox{margin:0;width:18px;height:18px}
   & :is(.page-heading,.reader-heading,.section-navigation,.panel-heading,.section-heading,.console-section,.console-subsection){
     & :is(h1,h2,h3,h4,h5){color:inherit;margin-block:0}
     & :is(.status-title,.muted):not([data-stale=true]){color:inherit}
-    & :is(button.quiet,a.action-link:not(.primary),.dashboard-tabs button):not(:hover,[aria-pressed=true],[aria-selected=true]){
+    & :is(button.quiet,a.action-link:not(.primary),.dashboard-tabs button):not(:hover,[aria-pressed=true],[aria-selected=true],[aria-current]){
       background:var(--surface);color:var(--text);
     }
   }
   & .card>.status-title>:is(h3,h4){margin:0;color:inherit}
-  & :is(.reader-heading,.page-heading,.section-navigation) :is(button.primary,[aria-pressed=true],[aria-selected=true]){
+  & :is(.reader-heading,.page-heading,.section-navigation) :is(button.primary,[aria-pressed=true],[aria-selected=true],[aria-current]){
     outline-color:var(--accent-ink);
   }
   & :is(.page-heading,.reader-heading,.panel-heading,.section-heading,.section-navigation) :is(button,select,input,a.action-link){
@@ -909,7 +910,7 @@ input.reader-checkbox{margin:0;width:18px;height:18px}
   & :is(.desk-grid,.table-scroll) tbody tr:is(:hover,:focus-within){
     background:color-mix(in srgb,var(--accent) 15%,var(--bg));
   }
-  & :is(.dashboard-nav,.dashboard-shortcuts,.dashboard-tabs,.desk-tabs) :is(button,a):is([aria-current=page],[aria-pressed=true],[aria-selected=true]),
+  & :is(.dashboard-nav,.dashboard-shortcuts,.dashboard-tabs,.desk-tabs) :is(button,a):is([aria-current=page],[aria-current=location],[aria-pressed=true],[aria-selected=true]),
   & .desk-list .desk-row[aria-current=true], & [role=listbox] [role=option][aria-selected=true],
   & :is(.desk-grid,.table-scroll) tbody tr[aria-selected=true]{
     color:var(--accent-ink);background:var(--accent);border-color:var(--accent);box-shadow:none;
