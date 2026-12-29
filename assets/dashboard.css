@@ -267,7 +267,6 @@ fieldset textarea{width:min(100%,620px)}
 .rows>section button,.detail button{margin:4px 6px 4px 0}
 .detail{margin:14px 0}
 .detail>section{margin:10px 0}
-.detail:not(:empty){border-left:3px solid var(--accent)}
 .card+.card{margin-top:16px}
 .card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .card-grid>.card{margin-block:0}
@@ -584,7 +583,7 @@ input.reader-checkbox{margin:0;width:18px;height:18px}
 .desk-row .desk-row-action::after{content:"";position:absolute;inset:0;z-index:1}
 .desk-row:has(.desk-row-action) :is(input,label,a[href],button:not(.desk-row-action)){position:relative;z-index:2}
 .desk-row:hover{background:var(--sidebar)}
-.desk-row[aria-current=true]{background:color-mix(in srgb,var(--accent-soft) 64%,var(--bg));box-shadow:inset 3px 0 var(--accent)}
+.desk-row[aria-current=true]{background:color-mix(in srgb,var(--accent-soft) 64%,var(--bg))}
 .desk-row strong{font:600 15px/1.35 var(--desk-prose,system-ui);display:block}
 .desk-row[data-seen=true] strong{font-weight:400}
 .desk-row small{color:var(--muted);font-size:12px}
