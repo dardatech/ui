@@ -5,7 +5,7 @@ const path = require("node:path");
 const {test} = require("node:test");
 const {chromium} = require("playwright");
 
-const mime = {".css":"text/css", ".html":"text/html", ".js":"text/javascript", ".woff2":"font/woff2"};
+const mime = {".css":"text/css", ".html":"text/html", ".js":"text/javascript", ".woff2":"font/woff2", ".svg":"image/svg+xml"};
 const root = path.join(__dirname, "..");
 
 async function demo(t) {
@@ -19,7 +19,7 @@ async function demo(t) {
       const data = await fs.readFile(path.join(root, match[1], match[2]));
       res.writeHead(200, {
         "Content-Type":mime[path.extname(match[2])],
-        "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'",
+        "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'",
       }).end(data);
     } catch (error) {
       res.writeHead(error.code === "ENOENT" ? 404 : 500).end();
@@ -36,6 +36,25 @@ async function demo(t) {
   await page.goto(`http://127.0.0.1:${server.address().port}/examples/dashboard.html`);
   return page;
 }
+
+test("source images open in a keyboard navigable viewer", async t => {
+  const page = await demo(t);
+  for (const width of [1120, 375]) {
+    await page.setViewportSize({width, height:720});
+    const images = page.locator(".source-image-preview");
+    assert.equal(await images.count(), 2);
+    await images.first().click();
+    const viewer = page.getByRole("dialog", {name:"Image viewer"});
+    await viewer.locator("img").evaluate(img => img.decode());
+    assert.ok(await viewer.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await viewer.locator("img").getAttribute("alt"), "Second chart");
+    await viewer.getByText("Next image").click();
+    assert.equal(await viewer.locator("img").getAttribute("alt"), "First chart");
+    await page.keyboard.press("Escape");
+    await viewer.waitFor({state:"hidden"});
+  }
+});
 
 test("the directory browser keeps its geometry and cursor through browsing and Find", async t => {
   const page = await demo(t);

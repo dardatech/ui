@@ -286,6 +286,59 @@
     return {refresh, close};
   }
 
+  function control(parent, label, action) {
+    const button = append(parent, "button", label);
+    button.type = "button";
+    button.className = "quiet";
+    button.onclick = action;
+    return button;
+  }
+
+  function bindSourceImages(gallery) {
+    const previews = Array.from(gallery.querySelectorAll(":scope > img"));
+    for (const preview of previews) {
+      const slot = append(gallery, "div");
+      slot.className = "source-image";
+      const open = control(slot, "", () =>
+        showSourceImage(previews.filter(img => gallery.contains(img)), preview));
+      open.className = "source-image-preview";
+      open.setAttribute("aria-label", "Open " + preview.alt);
+      open.setAttribute("aria-haspopup", "dialog");
+      open.append(preview);
+      preview.onerror = () => { slot.textContent = "Image preview unavailable."; };
+      if (preview.complete && !preview.naturalWidth) preview.onerror();
+    }
+  }
+
+  function showSourceImage(previews,selected){
+    const dialog=append(selected.ownerDocument.body,"dialog","");dialog.className="image-viewer";
+    dialog.setAttribute("aria-label","Image viewer");
+    let index=previews.indexOf(selected);
+    const frame=append(dialog,"div","");frame.className="image-viewer-frame";
+    const image=append(frame,"img",""),feedback=append(frame,"p","Image preview unavailable.");
+    feedback.hidden=true;feedback.setAttribute("role","status");
+    image.onerror=()=>{image.hidden=true;feedback.hidden=false;};
+    const navigation=append(dialog,"div","");navigation.className="image-viewer-navigation";
+    navigation.hidden=previews.length<2;
+    control(navigation, "Previous image", () => move(-1));
+    const position=append(navigation,"span","");position.setAttribute("role","status");
+    control(navigation, "Next image", () => move(1));
+    function move(offset){
+      index=(index+offset+previews.length)%previews.length;
+      const preview=previews[index];
+      image.alt=preview.alt;image.src=preview.src;
+      image.hidden=false;feedback.hidden=true;
+      position.textContent=(index+1)+" / "+previews.length;
+    }
+    if(previews.length>1)dialog.onkeydown=event=>{
+      if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
+      event.preventDefault();move(event.key==="ArrowLeft"?-1:1);
+    };
+    move(0);
+    dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+    openDialog(dialog);
+  }
+
   function closeDialogs(scope = document) {
     for (const dialog of scope.querySelectorAll("dialog[open]")) dialog.close();
   }
@@ -1285,5 +1338,5 @@
       renderModelCatalog,updateModelCatalogHints,loadCodexCatalog,reasoningLabel,remove,destroy};
   }
 
-  window.DardaUI = Object.freeze({createModelPickers, choiceSlider, powersOfTwo, bindTableSort, renderTableTree, bindSplitPane, bindReaderSwipe, setReaderFullscreen, mountAppearance, bindSectionPicker, bindTabVisibility, bindDisclosure, createRangeSelection, mountQueueSearch, bindSearchSuggestions, bindDirectoryBrowser, openDialog, closeDialogs, createMeter, updateMeter, fitTextarea, mountChoiceChips, shortcutFromEvent, captureViewScroll, restoreViewScroll});
+  window.DardaUI = Object.freeze({bindSourceImages, createModelPickers, choiceSlider, powersOfTwo, bindTableSort, renderTableTree, bindSplitPane, bindReaderSwipe, setReaderFullscreen, mountAppearance, bindSectionPicker, bindTabVisibility, bindDisclosure, createRangeSelection, mountQueueSearch, bindSearchSuggestions, bindDirectoryBrowser, openDialog, closeDialogs, createMeter, updateMeter, fitTextarea, mountChoiceChips, shortcutFromEvent, captureViewScroll, restoreViewScroll});
 })();

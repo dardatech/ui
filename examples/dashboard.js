@@ -1,3 +1,4 @@
+DardaUI.bindSourceImages(document.querySelector(".source-images"));
 DardaUI.mountAppearance({
   themeSelect: document.querySelector("#appearance"),
   layoutSelect: document.querySelector("#layout"),
